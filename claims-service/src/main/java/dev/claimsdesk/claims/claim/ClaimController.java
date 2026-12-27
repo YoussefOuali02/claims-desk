@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
@@ -57,6 +58,13 @@ class ClaimController {
     @PostMapping("/{id}/decision")
     ClaimDetail decide(@CurrentUser AppUser user, @PathVariable Long id, @Valid @RequestBody Decision decision) {
         return claims.decide(user, id, decision);
+    }
+
+    @PostMapping(path = "/{id}/answer", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    ClaimDetail answer(@CurrentUser AppUser user, @PathVariable Long id,
+            @RequestParam(name = "message", defaultValue = "") String message,
+            @RequestPart(name = "files", required = false) List<MultipartFile> files) {
+        return claims.answer(user, id, message, files == null ? List.of() : files);
     }
 
     /** Always sent as a download, so an uploaded file is never rendered on the application's origin. */
