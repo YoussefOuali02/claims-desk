@@ -48,10 +48,19 @@ def test_a_quote_without_a_currency_is_not_taken_to_be_euros():
     assert codes(found) == ["QUOTE_NOT_EUR"]
 
 
-def test_a_quote_whose_total_cannot_be_read_counts_as_a_quote_but_is_not_added_up():
-    found = flags(request(claimedAmount="900.00"), [photo(), quote(None)])
+@pytest.mark.parametrize("others", [[], [quote("400.00", file_id=3)]])
+def test_a_quote_whose_total_cannot_be_read_is_named_and_no_difference_is_claimed(others):
+    found = flags(request(claimedAmount="900.00"), [photo(), quote(None), *others])
 
-    assert found == []
+    assert codes(found) == ["QUOTE_TOTAL_UNREADABLE"]  # not "above the quotes": that is not known
+    assert found[0].file_id == 2
+
+
+def test_a_quote_without_a_date_is_named():
+    found = flags(request(), [photo(), quote("400.00", quote_date=None)])
+
+    assert codes(found) == ["QUOTE_UNDATED"]
+    assert found[0].file_id == 2
 
 
 @pytest.mark.parametrize("claimed, expected", [("500.00", []), ("500.01", ["NO_QUOTE"])])

@@ -13,6 +13,12 @@ def image(size, mode="RGB", format="JPEG") -> bytes:
     return out.getvalue()
 
 
+def image_of(size, mode, format, **options) -> bytes:
+    out = io.BytesIO()
+    Image.new(mode, size, 255).save(out, format, **options)
+    return out.getvalue()
+
+
 def pdf(pages: int) -> bytes:
     writer = PdfWriter()
     for _ in range(pages):
@@ -64,3 +70,32 @@ def test_a_locked_pdf_is_unreadable():
 
     with pytest.raises(prepare.Unreadable):
         prepare.pdf(out.getvalue())
+
+
+def test_a_picture_with_too_many_pixels_is_refused():
+    huge = image_of((8000, 7000), "L", "PNG")  # 56 million pixels in a few hundred kilobytes
+
+    with pytest.raises(prepare.Unreadable, match="too large"):
+        prepare.image(huge)
+
+
+def test_a_very_large_photo_from_a_camera_is_still_read():
+    photo = image_of((12000, 9000), "L", "JPEG")  # a JPEG can be decoded at a fraction of its size
+
+    assert Image.open(io.BytesIO(prepare.image(photo))).size == (1568, 1176)
+
+
+def test_a_very_large_progressive_jpeg_is_refused():
+    photo = image_of((8000, 7000), "L", "JPEG", progressive=True)  # needs the whole picture in memory
+
+    with pytest.raises(prepare.Unreadable, match="too large"):
+        prepare.image(photo)
+
+
+def test_a_photo_taken_sideways_is_turned_upright():
+    out = io.BytesIO()
+    exif = Image.Exif()
+    exif[274] = 6  # orientation: turn a quarter
+    Image.new("RGB", (4000, 3000), "white").save(out, "JPEG", exif=exif)
+
+    assert Image.open(io.BytesIO(prepare.image(out.getvalue()))).size == (1176, 1568)

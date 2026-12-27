@@ -50,3 +50,12 @@ def test_every_photo_is_credited():
 
     for photo in photos.iterdir():
         assert photo.name in credits, photo.name
+
+
+def test_the_held_out_claims_use_no_photo_that_the_prompts_are_tuned_on():
+    def photos(split):
+        claims = (json.loads(path.read_text(encoding="utf-8")) for path in CLAIMS.glob("*/claim.json"))
+        return {name for data in claims if data["split"] == split
+                for name in data["files"] if name.startswith("../../photos/")}
+
+    assert photos("tune") & photos("held-out") == set()

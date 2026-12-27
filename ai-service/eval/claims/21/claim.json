@@ -6,7 +6,7 @@
   "description": "The radiator pipe burst and water came through to the room below.",
   "messages": [],
   "files": [
-    "../../photos/water-3.jpg",
+    "../../photos/ceiling-water-3.jpg",
     "quote.pdf"
   ],
   "expected": {
@@ -14,7 +14,7 @@
     "clause": "2.1",
     "flags": [],
     "files": {
-      "water-3.jpg": {
+      "ceiling-water-3.jpg": {
         "kind": "DAMAGE_PHOTO",
         "damageType": "WATER"
       },

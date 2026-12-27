@@ -26,6 +26,16 @@ class Store:
                     reader  text not null,
                     facts   text not null,
                     primary key (file_id, reader))""")
+            await connection.execute("""
+                create table if not exists ai.attempt (
+                    request_id text primary key,
+                    starts     int not null)""")
+
+    async def start(self, request_id: str) -> int:
+        """Notes that work on this request is starting, and says for which time."""
+        return await self._value("insert into ai.attempt (request_id, starts) values (%s, 1) "
+                                 "on conflict (request_id) do update set starts = ai.attempt.starts + 1 "
+                                 "returning starts", (request_id,))
 
     async def result(self, request_id: str) -> str | None:
         """The answer already given to this request, if there is one."""

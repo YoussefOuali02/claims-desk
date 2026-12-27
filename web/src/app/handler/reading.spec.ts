@@ -92,6 +92,7 @@ describe('ReadingPanel', () => {
   const text = () => page.textContent!.replace(/\s+/g, ' ');
 
   it('shows that it is waiting and asks again after 3 seconds', () => {
+    vi.setSystemTime(new Date('2026-03-12T10:00:00Z')); // just asked
     open(reading('WAITING'));
     expect(text()).toContain('Reading the files');
     expect(button()).toBeNull();
@@ -104,6 +105,24 @@ describe('ReadingPanel', () => {
     expect(text()).toContain('Ask for more');
     wait(10_000);
     http.expectNone(URL);
+  });
+
+  it('offers to read again when a reading has waited more than 3 minutes', () => {
+    vi.setSystemTime(new Date('2026-03-12T10:02:59Z'));
+    open(reading('WAITING'));
+    expect(button()).toBeNull();
+
+    wait(3000);
+    answer(reading('WAITING'));
+
+    expect(text()).toContain('longer than usual');
+    expect(button()!.textContent).toContain('Read again');
+    button()!.click();
+    http
+      .expectOne({ method: 'POST', url: URL })
+      .flush(null, { status: 202, statusText: 'Accepted' });
+    answer(reading('WAITING', { requestedAt: new Date().toISOString() }));
+    expect(button()).toBeNull();
   });
 
   it('shows the verdict, the facts with their file names, the flags and the clause', () => {

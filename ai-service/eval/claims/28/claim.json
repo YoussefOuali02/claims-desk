@@ -3,10 +3,10 @@
   "incidentDate": "2026-08-22",
   "filedOn": "2026-08-24",
   "claimedAmount": 7000,
-  "description": "A chip pan caught fire and the flames spread through the back of the house.",
+  "description": "A chip pan caught fire and the flames spread across the kitchen wall.",
   "messages": [],
   "files": [
-    "../../photos/fire-inside.jpg"
+    "../../photos/fire-wall.jpg"
   ],
   "expected": {
     "verdict": "ASK_FOR_MORE",
@@ -15,7 +15,7 @@
       "NO_QUOTE"
     ],
     "files": {
-      "fire-inside.jpg": {
+      "fire-wall.jpg": {
         "kind": "DAMAGE_PHOTO",
         "damageType": "FIRE"
       }

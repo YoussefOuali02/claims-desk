@@ -30,16 +30,22 @@ The app runs without an API key; the handler then sees "AI reading is off". Two 
 | `AI_MODE=fake` | Sample readings, clearly labelled, made by code. No key, no cost. |
 | `ANTHROPIC_API_KEY=...` and `AI_MODE=` empty | Claude reads the files and judges the claim. Each call is paid for. |
 
-Restart with `docker compose up -d` after a change. With a key, the files and description of a claim are sent to Anthropic's API, so use made-up data only. Claims filed earlier are read when the handler presses "Read this claim" or "Read again".
+Restart with `docker compose up -d` after a change. With a key, the files and description of a claim are sent to Anthropic's API, so use made-up data only. The default model, Claude Opus 5.6, needs 30-day data retention: an organization set to zero data retention gets an error. Claims filed earlier are read when the handler presses "Read this claim" or "Read again".
 
 ### How accurate is it?
 
-Not measured yet. There are [30 made-up claims with their expected answers](ai-service/eval/CLAIMS.md): 20 for improving the prompts and 10 held back for the score. The measurement covers verdicts, policy clauses, each fact read from the files, mismatches caught, false alarms, time and cost. The photos are [credited here](ai-service/eval/ATTRIBUTION.md).
+Not measured yet. There are [30 made-up claims with their expected answers](ai-service/eval/CLAIMS.md): 20 for improving the prompts and 10 held back, with photos of their own, for the score. The measurement covers verdicts, policy clauses, each fact read from the files, mismatches caught, false alarms, time and cost. The photos are [credited here](ai-service/eval/ATTRIBUTION.md).
 
-With the AI service's Python environment set up (see Tests) and `ANTHROPIC_API_KEY` set in your shell, about 70 paid calls:
+With the AI service's Python environment set up (see Tests) and `ANTHROPIC_API_KEY` set in your shell, run this while improving the prompts (about 50 paid calls):
 
 ```bash
-cd ai-service && .venv/bin/python -m claimsai.eval --split all --yes
+cd ai-service && .venv/bin/python -m claimsai.eval --split tune --yes
+```
+
+and then, once the prompts are settled, this for the score (about 27 paid calls). Only this result counts:
+
+```bash
+cd ai-service && .venv/bin/python -m claimsai.eval --split held-out --yes
 ```
 
 ## How it works

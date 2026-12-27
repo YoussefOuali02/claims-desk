@@ -77,6 +77,7 @@ services:
 
   ai-service:
     build: ./ai-service
+    restart: on-failure  # if reading a file ever kills it, the claims behind it are still read
     environment:
       KAFKA_BOOTSTRAP: kafka:9092
       DATABASE_URL: host=postgres dbname=claimsdesk user=ai

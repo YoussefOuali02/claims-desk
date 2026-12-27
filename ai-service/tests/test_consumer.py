@@ -5,6 +5,7 @@ import json
 import uuid
 from contextlib import asynccontextmanager
 
+import pytest
 from aiokafka import AIOKafkaConsumer, AIOKafkaProducer
 
 from claimsai.consumer import COMPLETED, DEAD_LETTERS, REQUESTED, ReadingConsumer
@@ -229,5 +230,29 @@ def test_without_a_reader_the_answer_is_off(kafka, database):
             [answer] = parsed(await answers(kafka, message.claim_id, 1))
         assert answer["status"] == "OFF"
         assert answer["result"] is None
+
+    asyncio.run(scenario())
+
+
+class Killed(BaseException):
+    """Stands for the service dying in the middle of a request: nothing can catch it and answer."""
+
+
+def test_a_request_that_keeps_stopping_the_service_is_given_up(database):
+    async def scenario():
+        store = Store(database)
+        await store.prepare()
+        message = unique()
+        reader = CountingReader([Killed()] * 10)
+        pipeline = Pipeline(reader, store, Files())
+        for _ in range(3):
+            with pytest.raises(Killed):
+                await pipeline.answer(message)
+
+        answer = json.loads(await pipeline.answer(message))
+
+        assert answer["status"] == "FAILED"
+        assert "stopped" in answer["failure"]
+        assert len(reader.read) == 3
 
     asyncio.run(scenario())

@@ -66,3 +66,12 @@ def test_the_table_names_the_model_and_the_cost():
     assert "2026-12-27" in table
     assert "| Verdict | 1 of 1 |" in table
     assert "$1.23" in table
+
+
+def test_the_table_gives_time_and_cost_per_claim():
+    report = score([outcome("01", result()), outcome("02", result())])
+
+    table = markdown(report, model="claude-opus-5-6", split="held-out", day="2026-12-27", cost=0.5, seconds=30)
+
+    assert "30 s, 15.0 s per claim" in table
+    assert "$0.50, $0.250 per claim" in table
