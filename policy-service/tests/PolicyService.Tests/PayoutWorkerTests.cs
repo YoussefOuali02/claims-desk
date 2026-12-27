@@ -129,6 +129,9 @@ public class PayoutWorkerTests(Containers containers)
     [InlineData("u3", "null")]
     [InlineData("u4", """{"claimId":104,"policyNumber":"HOME-1001","approvedAmount":-5}""")]
     [InlineData("u5", """{"claimId":104,"policyNumber":"HOME-1001","approvedAmount":10000000000}""")]
+    // These two read well, but the database refuses them: no retry would change that.
+    [InlineData("u6", """{"claimId":104,"policyNumber":"HOME-1001","approvedAmount":9999999999.999}""")]
+    [InlineData("u7", """{"claimId":104,"policyNumber":"HOME\u00001001","approvedAmount":5}""")]
     public async Task AnUnreadableMessageGoesToTheDeadTopicAndTheNextIsStillRecorded(string key, string value)
     {
         await using var service = await RunningService();

@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using Confluent.Kafka;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using PolicyService.Data;
 using PolicyService.Domain;
 
@@ -80,7 +81,7 @@ public class PayoutWorker(IConfiguration configuration, IServiceScopeFactory sco
 
                 try
                 {
-                    await Handle(next.Message, producer, stopping);
+                    await HandleOrSetAside(next.Message, producer, stopping);
                     consumer.Commit(next);
                     wait = FirstWait;
                 }
@@ -98,6 +99,21 @@ public class PayoutWorker(IConfiguration configuration, IServiceScopeFactory sco
         finally
         {
             consumer.Close();
+        }
+    }
+
+    private async Task HandleOrSetAside(Message<string, string> message, IProducer<string, string> producer,
+        CancellationToken stopping)
+    {
+        try
+        {
+            await Handle(message, producer, stopping);
+        }
+        // Class 22 is "data exception": a value the database cannot hold, such as a number too large for its
+        // column. The message is at fault, so trying again would only hold up every claim behind it.
+        catch (PostgresException refused) when (refused.SqlState.StartsWith("22", StringComparison.Ordinal))
+        {
+            await SetAside(message, $"the database refused it: {refused.MessageText}", producer, stopping);
         }
     }
 
