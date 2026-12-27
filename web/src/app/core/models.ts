@@ -40,3 +40,33 @@ export interface ClaimDetail {
   files: { id: number; name: string; contentType: string; size: number }[];
   history: { status: ClaimStatus; note: string | null; by: string; at: string }[];
 }
+
+export interface FileFacts {
+  fileId: number;
+  kind: 'DAMAGE_PHOTO' | 'REPAIR_QUOTE' | 'OTHER' | 'UNREADABLE';
+  damageType: string;
+  summary: string;
+  quoteTotal: number | null;
+  currency: string | null;
+  quoteDate: string | null;
+  pagesRead: number;
+  pagesTotal: number;
+}
+
+export interface ReadingResult {
+  verdict: 'APPROVE' | 'REJECT' | 'ASK_FOR_MORE';
+  reason: string;
+  ask: string | null;
+  clause: { number: string; text: string };
+  damageType: string;
+  model: string;
+  files: FileFacts[];
+  flags: { code: string; detail: string; fileId: number | null }[];
+}
+
+export interface Reading {
+  status: 'NONE' | 'WAITING' | 'DONE' | 'FAILED' | 'OFF';
+  requestedAt: string | null;
+  failure: string | null;
+  result: ReadingResult | null;
+}

@@ -77,6 +77,18 @@ describe('ReviewPage', () => {
     expect(page.querySelectorAll('button').length).toBe(0);
   });
 
+  it('shows the AI reading of the claim, with no new reading once decided', async () => {
+    await open('APPROVED');
+
+    http
+      .expectOne('/api/claims/7/reading')
+      .flush({ status: 'OFF', requestedAt: null, failure: null, result: null });
+    await fixture.whenStable();
+
+    expect(page.textContent).toContain('AI reading is off');
+    expect(button('Read again')).toBeUndefined();
+  });
+
   it.each(['Reject', 'Ask for more'])('requires a note to %s', async (name) => {
     await open('IN_REVIEW');
 
