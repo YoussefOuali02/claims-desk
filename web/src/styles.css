@@ -130,6 +130,12 @@ button.danger {
   align-items: center;
   flex-wrap: wrap;
 }
+.hint {
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 400;
+  min-height: 1lh;
+}
 .error {
   color: #b3261e;
   font-weight: 400;

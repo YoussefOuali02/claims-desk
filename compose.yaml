@@ -53,6 +53,42 @@ services:
       postgres:
         condition: service_healthy
 
+  # Runs once at each start: makes the policy service's own database login.
+  policy-db-init:
+    image: postgres:17-alpine
+    environment:
+      PGPASSWORD: ${DB_PASSWORD:?Copy .env.example to .env first}
+      POLICY_DB_PASSWORD: ${POLICY_DB_PASSWORD:?Add the new lines of .env.example to your .env}
+    volumes:
+      - ./policy-service/db-init.sql:/db-init.sql:ro
+    entrypoint:
+      - sh
+      - -c
+      - psql -h postgres -U claims -d claimsdesk -v ON_ERROR_STOP=1 -v password="$$POLICY_DB_PASSWORD" -f /db-init.sql
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # No published port: only the claims service calls it.
+  policy-service:
+    build: ./policy-service
+    restart: on-failure  # it may start before the database takes connections
+    environment:
+      ConnectionStrings__Policies: Host=postgres;Database=claimsdesk;Username=policies;Password=${POLICY_DB_PASSWORD:?Add the new lines of .env.example to your .env}
+      SERVICE_TOKEN: ${SERVICE_TOKEN:?Add the new lines of .env.example to your .env}
+      KAFKA_BOOTSTRAP: kafka:9092
+      DOTNET_gcServer: "0" # one small heap is plenty, and uses less memory
+    depends_on:
+      policy-db-init:
+        condition: service_completed_successfully
+      kafka:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /health HTTP/1.0\r\nHost: localhost\r\n\r\n' >&3 && grep -q ' 200 ' <&3"]
+      interval: 3s
+      retries: 40
+    mem_limit: 256m
+
   claims-service:
     build: ./claims-service
     environment:
@@ -61,6 +97,7 @@ services:
       DEMO_PASSWORD: ${DEMO_PASSWORD:?Copy .env.example to .env first}
       KAFKA_BOOTSTRAP: kafka:9092
       SERVICE_TOKEN: ${SERVICE_TOKEN:?Add the new lines of .env.example to your .env}
+      POLICY_URL: http://policy-service:8080
     volumes:
       - uploads:/data/uploads
     depends_on:

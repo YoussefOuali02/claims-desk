@@ -2,6 +2,9 @@ package dev.claimsdesk.claims.claim;
 
 import dev.claimsdesk.claims.auth.AppUser;
 import dev.claimsdesk.claims.auth.CurrentUser;
+import dev.claimsdesk.claims.policy.Policy;
+import dev.claimsdesk.claims.policy.PolicyClient;
+import dev.claimsdesk.claims.web.ApiException;
 import jakarta.validation.Valid;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -27,9 +30,11 @@ import org.springframework.web.multipart.MultipartFile;
 class ClaimController {
 
     private final ClaimService claims;
+    private final PolicyClient policies;
 
-    ClaimController(ClaimService claims) {
+    ClaimController(ClaimService claims, PolicyClient policies) {
         this.claims = claims;
+        this.policies = policies;
     }
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -37,7 +42,11 @@ class ClaimController {
     ClaimDetail file(@CurrentUser AppUser user,
             @Valid @RequestPart("claim") NewClaim claim,
             @RequestPart(name = "files", required = false) List<MultipartFile> files) {
-        return claims.file(user, claim, files == null ? List.of() : files);
+        // Someone else's policy looks exactly like a missing one.
+        Policy policy = policies.find(claim.policyNumber())
+                .filter(candidate -> candidate.holder().equals(user.username()))
+                .orElseThrow(() -> ApiException.notFound("No such policy"));
+        return claims.file(user, claim, policy, files == null ? List.of() : files);
     }
 
     @GetMapping

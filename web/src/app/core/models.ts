@@ -10,15 +10,17 @@ export interface User {
 }
 
 export interface Policy {
-  id: number;
   number: string;
   address: string;
   startDate: string;
   endDate: string;
+  // Not part of the copy a claim keeps.
+  excess: number | null;
+  coverLimit: number | null;
 }
 
 export interface NewClaim {
-  policyId: number;
+  policyNumber: string;
   incidentDate: string;
   description: string;
   claimedAmount: number;

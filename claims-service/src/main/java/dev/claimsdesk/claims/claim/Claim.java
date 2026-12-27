@@ -1,5 +1,7 @@
 package dev.claimsdesk.claims.claim;
 
+import dev.claimsdesk.claims.policy.Policy;
+import dev.claimsdesk.claims.policy.PolicyView;
 import dev.claimsdesk.claims.web.ApiException;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -19,7 +21,10 @@ public class Claim {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-    private Long policyId;
+    private String policyNumber;
+    private String policyAddress;
+    private LocalDate policyStart;
+    private LocalDate policyEnd;
     private Long ownerId;
     private LocalDate incidentDate;
     private String description;
@@ -33,8 +38,11 @@ public class Claim {
     protected Claim() {
     }
 
-    Claim(Long policyId, Long ownerId, LocalDate incidentDate, String description, BigDecimal claimedAmount) {
-        this.policyId = policyId;
+    Claim(Policy policy, Long ownerId, LocalDate incidentDate, String description, BigDecimal claimedAmount) {
+        this.policyNumber = policy.number();
+        this.policyAddress = policy.address();
+        this.policyStart = policy.startDate();
+        this.policyEnd = policy.endDate();
         this.ownerId = ownerId;
         this.incidentDate = incidentDate;
         this.description = description;
@@ -59,8 +67,9 @@ public class Claim {
         return id;
     }
 
-    public Long getPolicyId() {
-        return policyId;
+    /** The policy as it was when the claim was filed. */
+    public PolicyView policy() {
+        return new PolicyView(policyNumber, policyAddress, policyStart, policyEnd, null, null);
     }
 
     public Long getOwnerId() {

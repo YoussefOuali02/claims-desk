@@ -1,3 +1,4 @@
+import { CurrencyPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
@@ -12,6 +13,7 @@ import { Router, RouterLink } from '@angular/router';
 import { tap } from 'rxjs';
 import { ApiService } from '../core/api.service';
 import { FILE_LIMITS, overLimits } from '../core/files';
+import { Policy } from '../core/models';
 import { Problem, problemOf } from '../core/problem';
 
 /** Today as the date input writes it, in the visitor's own time zone. */
@@ -24,22 +26,29 @@ function notInFuture(control: AbstractControl<string>): ValidationErrors | null 
   return control.value > today() ? { future: true } : null;
 }
 
-type Field = 'policyId' | 'incidentDate' | 'description' | 'claimedAmount';
+type Field = 'policyNumber' | 'incidentDate' | 'description' | 'claimedAmount';
 
 @Component({
   selector: 'app-new-claim',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [CurrencyPipe, ReactiveFormsModule, RouterLink],
   template: `
     <h1>File a claim</h1>
     <form class="card" [formGroup]="form" (ngSubmit)="submit()" novalidate>
-      <label data-field="policyId"
+      <label data-field="policyNumber"
         >Policy
-        <select formControlName="policyId">
-          @for (policy of policies.hasValue() ? policies.value() : []; track policy.id) {
-            <option [ngValue]="policy.id">{{ policy.number }} · {{ policy.address }}</option>
+        <select formControlName="policyNumber">
+          @for (policy of policies.hasValue() ? policies.value() : []; track policy.number) {
+            <option [ngValue]="policy.number">{{ policy.number }} · {{ policy.address }}</option>
           }
         </select>
-        @if (errorFor('policyId'); as message) {
+        <!-- Always there, so the form does not move under the pointer when the policy arrives. -->
+        <span class="hint">
+          @if (chosen(); as policy) {
+            Excess {{ policy.excess | currency: 'EUR' }}, cover up to
+            {{ policy.coverLimit | currency: 'EUR' }}
+          }
+        </span>
+        @if (errorFor('policyNumber'); as message) {
           <span class="error">{{ message }}</span>
         }
       </label>
@@ -101,7 +110,7 @@ export class NewClaimPage {
   private readonly router = inject(Router);
   protected readonly maxDate = today();
   protected readonly form = inject(FormBuilder).group({
-    policyId: [null as number | null, Validators.required],
+    policyNumber: [null as string | null, Validators.required],
     incidentDate: ['', [Validators.required, notInFuture]],
     description: ['', [Validators.required, Validators.minLength(10), Validators.maxLength(2000)]],
     claimedAmount: [null as number | null, [Validators.required, Validators.min(0.01)]],
@@ -111,12 +120,19 @@ export class NewClaimPage {
     stream: () =>
       this.api
         .policies()
-        .pipe(tap((list) => this.form.controls.policyId.setValue(list[0]?.id ?? null))),
+        .pipe(tap((list) => this.form.controls.policyNumber.setValue(list[0]?.number ?? null))),
   });
   protected readonly sending = signal(false);
   protected readonly failure = signal<Problem | null>(null);
   private readonly submitted = signal(false);
   private files: File[] = [];
+
+  protected chosen(): Policy | undefined {
+    const number = this.form.controls.policyNumber.value;
+    return this.policies.hasValue()
+      ? this.policies.value().find((policy) => policy.number === number)
+      : undefined;
+  }
 
   protected choose(event: Event): void {
     this.files = Array.from((event.target as HTMLInputElement).files ?? []);
@@ -152,7 +168,7 @@ export class NewClaimPage {
     this.api
       .fileClaim(
         {
-          policyId: value.policyId!,
+          policyNumber: value.policyNumber!,
           incidentDate: value.incidentDate!,
           description: value.description!,
           claimedAmount: value.claimedAmount!,

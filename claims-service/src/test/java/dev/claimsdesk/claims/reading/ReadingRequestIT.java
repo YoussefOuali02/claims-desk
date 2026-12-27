@@ -72,7 +72,7 @@ class ReadingRequestIT extends ClaimTestSupport {
         ApiClient amira = signedIn("amira");
         long before = jdbc.queryForObject("select count(*) from claims.outbox", Long.class);
 
-        ApiClient.Reply reply = file(amira, claimFields(ownPolicyId(amira)),
+        ApiClient.Reply reply = file(amira, claimFields(ownPolicy(amira)),
                 ApiClient.Part.file("fake.jpg", "image/jpeg", "not a picture".getBytes()));
 
         assertThat(reply.status()).isEqualTo(415);

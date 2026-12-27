@@ -62,7 +62,7 @@ jobs:
 
   end-to-end:
     runs-on: ubuntu-latest
-    needs: [service, web, ai-service]
+    needs: [service, web, ai-service, policy-service]
     env:
       # The stand-in reader: the whole path runs with no API key and no cost.
       AI_MODE: fake

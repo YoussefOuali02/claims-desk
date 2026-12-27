@@ -19,11 +19,12 @@ describe('NewClaimPage', () => {
     fixture.detectChanges();
     http.expectOne('/api/policies').flush([
       {
-        id: 1,
         number: 'HOME-1001',
         address: '12 Jasmine Street',
         startDate: '2026-01-01',
         endDate: '2028-01-01',
+        excess: 150,
+        coverLimit: 10000,
       },
     ]);
     await fixture.whenStable();
@@ -52,6 +53,21 @@ describe('NewClaimPage', () => {
 
   const error = (field: string) =>
     page.querySelector(`[data-field="${field}"] .error`)?.textContent?.trim();
+
+  it("shows the chosen policy's excess and limit", () => {
+    expect(page.querySelector('[data-field="policyNumber"] .hint')?.textContent?.trim()).toBe(
+      'Excess €150.00, cover up to €10,000.00',
+    );
+  });
+
+  it('files against the policy number', async () => {
+    fill();
+    await submit();
+
+    const body = http.expectOne('/api/claims').request.body as FormData;
+    const claim = JSON.parse(await (body.get('claim') as Blob).text());
+    expect(claim.policyNumber).toBe('HOME-1001');
+  });
 
   it('does not send a claim dated in the future', async () => {
     fill({ incidentDate: '2999-01-01' });
@@ -113,8 +129,21 @@ describe('NewClaimPage', () => {
   });
 });
 
+describe('NewClaimPage while the policies are loading', () => {
+  it('already holds the line for the excess and limit, so nothing moves when they arrive', () => {
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    });
+    const fixture = TestBed.createComponent(NewClaimPage);
+    fixture.detectChanges();
+    const page: HTMLElement = fixture.nativeElement;
+
+    expect(page.querySelector('[data-field="policyNumber"] .hint')).not.toBeNull();
+  });
+});
+
 describe('NewClaimPage when the policies cannot be loaded', () => {
-  it('says so and does not offer to send', async () => {
+  it.each([500, 503])('says so and does not offer to send, after a %i', async (status) => {
     TestBed.configureTestingModule({
       providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     });
@@ -122,7 +151,7 @@ describe('NewClaimPage when the policies cannot be loaded', () => {
     fixture.detectChanges();
     TestBed.inject(HttpTestingController)
       .expectOne('/api/policies')
-      .flush('', { status: 500, statusText: 'Server Error' });
+      .flush('', { status, statusText: 'Server Error' });
     await fixture.whenStable();
 
     const page: HTMLElement = fixture.nativeElement;

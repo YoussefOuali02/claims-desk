@@ -16,11 +16,12 @@ function claim(status: ClaimStatus): ClaimDetail {
       createdAt: '2026-03-02T10:00:00Z',
     },
     policy: {
-      id: 1,
       number: 'HOME-1001',
       address: '12 Jasmine Street',
       startDate: '2026-01-01',
       endDate: '2028-01-01',
+      excess: null,
+      coverLimit: null,
     },
     description: 'Water leak under the kitchen sink.',
     files: [],

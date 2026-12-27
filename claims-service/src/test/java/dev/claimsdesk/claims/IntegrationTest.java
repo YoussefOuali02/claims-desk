@@ -19,6 +19,8 @@ public abstract class IntegrationTest {
 
     protected static final KafkaContainer KAFKA = new KafkaContainer("apache/kafka:4.3.2");
 
+    protected static final PolicyStub POLICIES = PolicyStub.start();
+
     static {
         POSTGRES.start();
         KAFKA.start();
@@ -30,6 +32,7 @@ public abstract class IntegrationTest {
         registry.add("spring.datasource.username", POSTGRES::getUsername);
         registry.add("spring.datasource.password", POSTGRES::getPassword);
         registry.add("spring.kafka.bootstrap-servers", KAFKA::getBootstrapServers);
+        registry.add("app.policy-url", POLICIES::url);
         registry.add("app.demo-password", () -> PASSWORD);
         registry.add("app.service-token", () -> SERVICE_TOKEN);
         registry.add("app.upload-dir", () -> "target/test-uploads");
