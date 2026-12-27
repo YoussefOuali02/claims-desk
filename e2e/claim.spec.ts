@@ -1,0 +1,91 @@
+import { Page, expect, test } from '@playwright/test';
+
+const password = process.env['DEMO_PASSWORD']!;
+// The smallest valid PNG: one white pixel.
+const photo = {
+  name: 'leak.png',
+  mimeType: 'image/png',
+  buffer: Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==',
+    'base64',
+  ),
+};
+
+/** Saves a README screenshot when SCREENSHOTS=1. */
+async function snapshot(page: Page, name: string) {
+  if (process.env['SCREENSHOTS']) {
+    await page.screenshot({ path: `../docs/screenshots/${name}.png`, fullPage: true });
+  }
+}
+
+async function signIn(page: Page, username: string) {
+  await page.goto('/login');
+  await page.getByLabel('Username').fill(username);
+  await page.getByLabel('Password').fill(password);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
+}
+
+async function signOut(page: Page) {
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+}
+
+async function fileClaim(page: Page): Promise<string> {
+  await signIn(page, 'amira');
+  await page.getByRole('link', { name: 'File a claim' }).click();
+  await page.getByLabel('When did it happen?').fill(new Date(Date.now() - 2 * 86_400_000).toISOString().slice(0, 10));
+  await page.getByLabel('What happened?').fill('A pipe under the kitchen sink leaked and damaged the cabinet.');
+  await page.getByLabel('Amount claimed').fill('850.50');
+  await page.getByLabel('Photos or repair quote').setInputFiles(photo);
+  await snapshot(page, 'file-a-claim');
+  await page.getByRole('button', { name: 'Send claim' }).click();
+
+  const reference = page.getByRole('heading', { name: /^CD-\d{6}$/ });
+  await expect(reference).toBeVisible();
+  return (await reference.textContent())!.trim();
+}
+
+async function takeIntoReview(page: Page, reference: string) {
+  await signIn(page, 'hana');
+  await page.getByRole('link', { name: reference }).click();
+  await page.getByRole('button', { name: 'Start review' }).click();
+  await expect(page.getByRole('button', { name: 'Approve' })).toBeVisible();
+}
+
+test('a customer files a claim and the handler approves it', async ({ page }) => {
+  const reference = await fileClaim(page);
+  await signOut(page);
+
+  await takeIntoReview(page, reference);
+  await snapshot(page, 'review');
+  await page.getByRole('button', { name: 'Approve' }).click();
+  await expect(page.locator('header.title')).toContainText('Approved');
+  await signOut(page);
+
+  await signIn(page, 'amira');
+  await page.getByRole('link', { name: reference }).click();
+  await expect(page.locator('header.title')).toContainText('Approved');
+  await snapshot(page, 'approved');
+});
+
+test('the handler asks for more and the customer answers', async ({ page }) => {
+  const reference = await fileClaim(page);
+  await signOut(page);
+
+  await takeIntoReview(page, reference);
+  await page.getByLabel('Note to the customer').fill('Please send the plumber’s quote.');
+  await page.getByRole('button', { name: 'Ask for more' }).click();
+  await expect(page.getByText('Waiting for the customer')).toBeVisible();
+  await signOut(page);
+
+  await signIn(page, 'amira');
+  await page.getByRole('link', { name: reference }).click();
+  // Accented and currency characters must survive the form upload.
+  const answer = 'Voilà le devis : 850,50 € — merci.';
+  await page.getByLabel('Message').fill(answer);
+  await page.getByLabel('Attach files').setInputFiles(photo);
+  await page.getByRole('button', { name: 'Send answer' }).click();
+  await expect(page.locator('header.title')).toContainText('In review');
+  await expect(page.getByText(answer)).toBeVisible();
+});
