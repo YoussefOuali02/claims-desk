@@ -72,6 +72,11 @@ def test_there_must_be_a_photo_of_the_damage():
     assert codes(flags(request(), [quote("400.00")])) == ["NO_DAMAGE_PHOTO"]
 
 
+def test_a_picture_that_shows_no_damage_is_not_a_photo_of_the_damage():
+    # Gemini called a photo of a cat a damage photo, and in the same answer said it showed no damage.
+    assert codes(flags(request(), [photo(damage_type="NONE"), quote("400.00")])) == ["NO_DAMAGE_PHOTO"]
+
+
 @pytest.mark.parametrize("filed_on, expected", [("2026-04-09", []), ("2026-04-10", ["REPORTED_LATE"])])
 def test_reporting_takes_at_most_30_days(filed_on, expected):
     assert codes(flags(request(filedOn=filed_on), [photo()])) == expected

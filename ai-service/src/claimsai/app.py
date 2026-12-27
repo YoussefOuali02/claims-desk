@@ -8,6 +8,7 @@ from contextlib import asynccontextmanager
 from anthropic import AsyncAnthropic
 from fastapi import FastAPI
 
+from claimsai import gemini
 from claimsai.claims_client import ClaimsClient
 from claimsai.claude import ClaudeReader
 from claimsai.config import Settings
@@ -22,6 +23,8 @@ log = logging.getLogger(__name__)
 def reader_for(settings: Settings):
     if settings.mode == "claude":
         return ClaudeReader(AsyncAnthropic(), settings.model)
+    if settings.mode == "gemini":
+        return gemini.GeminiReader(gemini.client(settings.gemini_key), settings.model)
     if settings.mode == "fake":
         return FakeReader()
     return None

@@ -33,5 +33,8 @@
       }
     }
   },
-  "quoteWork": "Plumbing and repainting"
+  "quotes": {
+    "plumber.pdf": {"firm": "Sample Plumbing Ltd", "work": "Replace the burst pipe in the loft"},
+    "painter.pdf": {"firm": "Sample Decorators Ltd", "work": "Repaint the bedroom ceiling"}
+  }
 }
