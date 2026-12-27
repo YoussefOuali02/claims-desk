@@ -185,7 +185,8 @@ describe('NewClaimPage when the session expires', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       providers: [
-        provideRouter([]),
+        // Where the interceptor sends someone whose session has ended.
+        provideRouter([{ path: 'login', children: [] }]),
         provideHttpClient(withInterceptors([sessionInterceptor])),
         provideHttpClientTesting(),
       ],
