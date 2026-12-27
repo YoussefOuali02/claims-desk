@@ -1,5 +1,6 @@
 package dev.claimsdesk.claims.claim;
 
+import dev.claimsdesk.claims.web.ApiException;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -10,6 +11,7 @@ import jakarta.persistence.Version;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
+import org.springframework.http.HttpStatus;
 
 @Entity
 public class Claim {
@@ -39,6 +41,14 @@ public class Claim {
         this.claimedAmount = claimedAmount;
         this.status = ClaimStatus.SUBMITTED;
         this.createdAt = Instant.now();
+    }
+
+    /** The only way the status changes, so no path can skip the rules in {@link ClaimStatus}. */
+    void moveTo(ClaimStatus next) {
+        if (!status.canMoveTo(next)) {
+            throw new ApiException(HttpStatus.CONFLICT, "A claim that is " + status + " cannot become " + next, null);
+        }
+        status = next;
     }
 
     public String reference() {

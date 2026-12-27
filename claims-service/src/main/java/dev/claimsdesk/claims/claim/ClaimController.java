@@ -14,6 +14,7 @@ import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -46,6 +47,16 @@ class ClaimController {
     @GetMapping("/{id}")
     ClaimDetail get(@CurrentUser AppUser user, @PathVariable Long id) {
         return claims.get(user, id);
+    }
+
+    @PostMapping("/{id}/start-review")
+    ClaimDetail startReview(@CurrentUser AppUser user, @PathVariable Long id) {
+        return claims.startReview(user, id);
+    }
+
+    @PostMapping("/{id}/decision")
+    ClaimDetail decide(@CurrentUser AppUser user, @PathVariable Long id, @Valid @RequestBody Decision decision) {
+        return claims.decide(user, id, decision);
     }
 
     /** Always sent as a download, so an uploaded file is never rendered on the application's origin. */

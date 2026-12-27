@@ -1,5 +1,6 @@
 package dev.claimsdesk.claims.web;
 
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -20,6 +21,12 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(ApiException.class)
     ProblemDetail refused(ApiException e) {
         return problem(e.status(), e.getMessage(), e.field());
+    }
+
+    /** Two requests changed the same claim at once; the loser is told to look again. */
+    @ExceptionHandler(OptimisticLockingFailureException.class)
+    ProblemDetail changedMeanwhile(OptimisticLockingFailureException e) {
+        return problem(HttpStatus.CONFLICT, "Someone else changed this claim. Reload it.", null);
     }
 
     @Override
