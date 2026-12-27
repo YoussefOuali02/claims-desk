@@ -26,6 +26,31 @@ import { StatusBadge } from './status';
         <dt>Policy</dt>
         <dd>{{ claim().policy.number }} · {{ claim().policy.address }}</dd>
       </div>
+      @if (claim().payout; as payout) {
+        <div>
+          <dt>Approved amount</dt>
+          <dd>{{ payout.approvedAmount | currency: 'EUR' }}</dd>
+        </div>
+        @if (payout.amountPaid !== null) {
+          <div>
+            <dt>Excess</dt>
+            <dd>{{ payout.excess | currency: 'EUR' }}</dd>
+          </div>
+          <div>
+            <dt>Cover limit</dt>
+            <dd>{{ payout.coverLimit | currency: 'EUR' }}</dd>
+          </div>
+          <div>
+            <dt>Amount paid</dt>
+            <dd>{{ payout.amountPaid | currency: 'EUR' }}</dd>
+          </div>
+        } @else {
+          <div>
+            <dt>Amount paid</dt>
+            <dd>Payout not recorded yet</dd>
+          </div>
+        }
+      }
       <div class="wide">
         <dt>What happened</dt>
         <dd>{{ claim().description }}</dd>

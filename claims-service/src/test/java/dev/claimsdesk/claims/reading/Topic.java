@@ -12,12 +12,12 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /** Reads what has been published on a topic. */
-class Topic {
+public class Topic {
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
     /** Every message for one claim, waiting until there are at least {@code expected}. */
-    static List<JsonNode> messages(String bootstrapServers, String topic, long claimId, int expected) {
+    public static List<JsonNode> messages(String bootstrapServers, String topic, long claimId, int expected) {
         Map<String, Object> config = Map.of(
                 ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, bootstrapServers,
                 ConsumerConfig.GROUP_ID_CONFIG, "test-" + UUID.randomUUID(),

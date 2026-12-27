@@ -1,6 +1,14 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { ClaimDetail, ClaimSummary, NewClaim, Outcome, Policy, Reading } from './models';
+import {
+  ClaimDetail,
+  ClaimSummary,
+  NewClaim,
+  Outcome,
+  PayoutQuote,
+  Policy,
+  Reading,
+} from './models';
 
 @Injectable({ providedIn: 'root' })
 export class ApiService {
@@ -44,7 +52,11 @@ export class ApiService {
     return this.http.post<void>(`/api/claims/${id}/reading`, {});
   }
 
-  decide(id: number | string, outcome: Outcome, note: string) {
-    return this.http.post<ClaimDetail>(`/api/claims/${id}/decision`, { outcome, note });
+  payoutQuote(id: number | string, amount: number) {
+    return this.http.get<PayoutQuote>(`/api/claims/${id}/payout-quote?amount=${amount}`);
+  }
+
+  decide(id: number | string, outcome: Outcome, note: string, amount?: number) {
+    return this.http.post<ClaimDetail>(`/api/claims/${id}/decision`, { outcome, note, amount });
   }
 }

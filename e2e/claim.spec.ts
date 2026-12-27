@@ -56,20 +56,26 @@ async function takeIntoReview(page: Page, reference: string) {
   await expect(page.getByRole('button', { name: 'Approve' })).toBeVisible();
 }
 
-test('a customer files a claim and the handler approves it', async ({ page }) => {
+test('a customer files a claim, the handler approves an amount and it is paid', async ({ page }) => {
   const reference = await fileClaim(page);
   await signOut(page);
 
   await takeIntoReview(page, reference);
+  await page.getByLabel('Amount to approve').fill('600');
+  const sum = 'Excess €150.00, limit €10,000.00, customer receives €450.00';
+  await expect(page.getByText(sum)).toBeVisible();
   await snapshot(page, 'review');
   await page.getByRole('button', { name: 'Approve' }).click();
-  await expect(page.locator('header.title')).toContainText('Approved');
+  // The policy service records the payout and says so through Kafka; the page checks until it has.
+  await expect(page.locator('header.title')).toContainText('Paid', { timeout: 30_000 });
+  await expect(page.locator('.facts')).toContainText('€450.00');
   await signOut(page);
 
   await signIn(page, 'amira');
   await page.getByRole('link', { name: reference }).click();
-  await expect(page.locator('header.title')).toContainText('Approved');
-  await snapshot(page, 'approved');
+  await expect(page.locator('header.title')).toContainText('Paid');
+  await expect(page.locator('.facts')).toContainText('€450.00');
+  await snapshot(page, 'paid');
 });
 
 test('the handler asks for more and the customer answers', async ({ page }) => {

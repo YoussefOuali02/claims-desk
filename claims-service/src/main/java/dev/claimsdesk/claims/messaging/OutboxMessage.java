@@ -1,4 +1,4 @@
-package dev.claimsdesk.claims.reading;
+package dev.claimsdesk.claims.messaging;
 
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -9,7 +9,7 @@ import java.time.Instant;
 
 @Entity
 @Table(name = "outbox")
-class OutboxMessage {
+public class OutboxMessage {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -23,7 +23,7 @@ class OutboxMessage {
     protected OutboxMessage() {
     }
 
-    OutboxMessage(String topic, String messageKey, String payload) {
+    public OutboxMessage(String topic, String messageKey, String payload) {
         this.topic = topic;
         this.messageKey = messageKey;
         this.payload = payload;

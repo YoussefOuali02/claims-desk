@@ -94,6 +94,14 @@ public final class PolicyStub {
                         POLICIES.stream().filter(p -> p.holder().equals(holder)).map(Policy::json).toList()) + "]");
                 return;
             }
+            if (path.equals("/internal/payout-quote")) {
+                var policy = POLICIES.stream().filter(p -> query.contains("policy=" + p.number())).findFirst();
+                String amount = query.replaceAll(".*amount=([^&]*).*", "$1");
+                answer(exchange, policy.isPresent() ? 200 : 404, policy.map(p ->
+                        "{\"approved\":%s,\"excess\":%d.00,\"coverLimit\":%d.00,\"payable\":123.45}"
+                                .formatted(amount, p.excess(), p.coverLimit())).orElse(""));
+                return;
+            }
             var one = POLICIES.stream().filter(p -> path.equals("/internal/policies/" + p.number())).findFirst();
             answer(exchange, one.isPresent() ? 200 : 404, one.map(Policy::json).orElse(""));
         }

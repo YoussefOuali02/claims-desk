@@ -4,9 +4,11 @@ import dev.claimsdesk.claims.auth.AppUser;
 import dev.claimsdesk.claims.auth.Role;
 import dev.claimsdesk.claims.file.FileStore;
 import dev.claimsdesk.claims.file.StoredFile;
+import dev.claimsdesk.claims.payout.Approvals;
 import dev.claimsdesk.claims.policy.Policy;
 import dev.claimsdesk.claims.reading.ReadingRequests;
 import dev.claimsdesk.claims.web.ApiException;
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.util.List;
 import org.springframework.core.io.Resource;
@@ -26,14 +28,16 @@ public class ClaimService {
     private final ClaimFileRepository files;
     private final FileStore store;
     private final ReadingRequests readings;
+    private final Approvals approvals;
 
     ClaimService(ClaimRepository claims, ClaimHistoryRepository histories, ClaimFileRepository files,
-            FileStore store, ReadingRequests readings) {
+            FileStore store, ReadingRequests readings, Approvals approvals) {
         this.claims = claims;
         this.histories = histories;
         this.files = files;
         this.store = store;
         this.readings = readings;
+        this.approvals = approvals;
     }
 
     /** The policy is fetched by the caller, so that no transaction waits on the policy service. */
@@ -93,7 +97,29 @@ public class ClaimService {
         if (note == null && decision.outcome() != Decision.Outcome.APPROVED) {
             throw ApiException.badRequest("note", "Explain the decision to the customer");
         }
-        return record(claim, decision.outcome().status(), note, handler);
+        if (decision.outcome() != Decision.Outcome.APPROVED) {
+            return record(claim, decision.outcome().status(), note, handler);
+        }
+        checkPayable(claim, decision.amount());
+        claim.approve(decision.amount().setScale(2));
+        ClaimDetail approved = write(claim, note, handler);
+        approvals.publish(claim);
+        return approved;
+    }
+
+    /** What the preview needs: the policy, once the amount is one that could be approved. */
+    @Transactional(readOnly = true)
+    public String policyToQuote(AppUser handler, Long id, BigDecimal amount) {
+        Claim claim = visibleTo(handler, id);
+        checkPayable(claim, amount);
+        return claim.getPolicyNumber();
+    }
+
+    private static void checkPayable(Claim claim, BigDecimal amount) {
+        if (amount == null || amount.signum() <= 0 || amount.compareTo(claim.getClaimedAmount()) > 0
+                || amount.stripTrailingZeros().scale() > 2) {
+            throw ApiException.badRequest("amount", "Enter an amount above zero and no more than was claimed");
+        }
     }
 
     public ClaimDetail answer(AppUser owner, Long id, String message, List<MultipartFile> uploads) {
@@ -113,6 +139,10 @@ public class ClaimService {
 
     private ClaimDetail record(Claim claim, ClaimStatus next, String note, AppUser by) {
         claim.moveTo(next);
+        return write(claim, note, by);
+    }
+
+    private ClaimDetail write(Claim claim, String note, AppUser by) {
         // Flush now: if another request changed the claim first, this fails before anything is answered.
         claims.flush();
         histories.save(new ClaimHistory(claim, note, by.username()));
@@ -151,6 +181,7 @@ public class ClaimService {
                 histories.findByClaimIdOrderById(claim.getId()).stream()
                         .map(entry -> new ClaimDetail.HistoryView(entry.getStatus(), entry.getNote(),
                                 entry.getActor(), entry.getAt()))
-                        .toList());
+                        .toList(),
+                claim.payout());
     }
 }

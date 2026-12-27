@@ -1,6 +1,7 @@
 package dev.claimsdesk.claims.claim;
 
 import dev.claimsdesk.claims.policy.Policy;
+import dev.claimsdesk.claims.payout.PayoutView;
 import dev.claimsdesk.claims.policy.PolicyView;
 import dev.claimsdesk.claims.web.ApiException;
 import jakarta.persistence.Entity;
@@ -29,6 +30,10 @@ public class Claim {
     private LocalDate incidentDate;
     private String description;
     private BigDecimal claimedAmount;
+    private BigDecimal approvedAmount;
+    private BigDecimal excessApplied;
+    private BigDecimal limitApplied;
+    private BigDecimal paidAmount;
     @Enumerated(EnumType.STRING)
     private ClaimStatus status;
     private Instant createdAt;
@@ -57,6 +62,32 @@ public class Claim {
             throw new ApiException(HttpStatus.CONFLICT, "A claim that is " + status + " cannot become " + next, null);
         }
         status = next;
+    }
+
+    void approve(BigDecimal amount) {
+        moveTo(ClaimStatus.APPROVED);
+        approvedAmount = amount;
+    }
+
+    public void paid(BigDecimal excess, BigDecimal coverLimit, BigDecimal amount) {
+        moveTo(ClaimStatus.PAID);
+        excessApplied = excess;
+        limitApplied = coverLimit;
+        paidAmount = amount;
+    }
+
+    /** Null until an amount is approved; its figures are null until the payout is recorded. */
+    public PayoutView payout() {
+        return approvedAmount == null ? null
+                : new PayoutView(approvedAmount, excessApplied, limitApplied, paidAmount);
+    }
+
+    public String getPolicyNumber() {
+        return policyNumber;
+    }
+
+    public BigDecimal getApprovedAmount() {
+        return approvedAmount;
     }
 
     public String reference() {
