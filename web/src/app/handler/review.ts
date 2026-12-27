@@ -13,7 +13,17 @@ import {
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { EMPTY, Observable, catchError, of, switchMap, tap, timer } from 'rxjs';
+import {
+  EMPTY,
+  Observable,
+  catchError,
+  exhaustMap,
+  of,
+  switchMap,
+  takeWhile,
+  tap,
+  timer,
+} from 'rxjs';
 import { ApiService } from '../core/api.service';
 import { ClaimDetail, ClaimStatus, Outcome, PayoutQuote } from '../core/models';
 import { problemOf } from '../core/problem';
@@ -134,9 +144,12 @@ export class ReviewPage {
         // A newer amount drops whatever was on its way for the one before.
         switchMap((amount) =>
           this.approvable(amount)
-            ? timer(300).pipe(
-                switchMap(() => this.api.payoutQuote(this.id(), amount)),
-                catchError(() => of(null)),
+            ? // Once typing stops; then again every few seconds for as long as it cannot be fetched.
+              timer(300, 5000).pipe(
+                exhaustMap(() =>
+                  this.api.payoutQuote(this.id(), amount).pipe(catchError(() => of(null))),
+                ),
+                takeWhile((quote) => quote === null, true),
               )
             : EMPTY,
         ),
@@ -144,13 +157,15 @@ export class ReviewPage {
       )
       .subscribe((quote) => this.preview.set(quote));
 
-    // The box starts with what the customer asked for.
-    const claimed = computed(() => this.claim()?.summary.claimedAmount);
+    // In review, the box starts with what the customer asked for. Otherwise it is empty, so nothing
+    // is asked of the policy service.
+    const toDecide = computed(() => {
+      const summary = this.claim()?.summary;
+      return summary?.status === 'IN_REVIEW' ? summary.claimedAmount : null;
+    });
     effect(() => {
-      const amount = claimed();
-      if (amount !== undefined) {
-        untracked(() => this.amount.setValue(amount));
-      }
+      const amount = toDecide();
+      untracked(() => this.amount.reset(amount));
     });
 
     refreshWhileAwaitingPayout(this.claim, () => this.api.claim(this.id()));
