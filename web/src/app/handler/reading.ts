@@ -18,6 +18,8 @@ import { FileFacts, Reading, ReadingResult } from '../core/models';
 import { problemOf } from '../core/problem';
 
 const AGAIN_AFTER_MS = 3000;
+// A request can be lost, so after this long the handler may ask again.
+const LATE_AFTER_MS = 3 * 60_000;
 
 const VERDICTS: Record<ReadingResult['verdict'], string> = {
   APPROVE: 'Approve',
@@ -40,7 +42,7 @@ const KINDS: Record<FileFacts['kind'], string> = {
     <div class="head">
       <h2>AI reading</h2>
       @if (!decided() && reading(); as reading) {
-        @if (reading.status !== 'WAITING') {
+        @if (reading.status !== 'WAITING' || late()) {
           <button type="button" class="quiet" [disabled]="asking()" (click)="readAgain()">
             {{ reading.status === 'NONE' ? 'Read this claim' : 'Read again' }}
           </button>
@@ -57,6 +59,9 @@ const KINDS: Record<FileFacts['kind'], string> = {
         @switch (reading.status) {
           @case ('WAITING') {
             <p>Reading the files…</p>
+            @if (late()) {
+              <p class="source">This is taking longer than usual. You can wait, or ask again.</p>
+            }
           }
           @case ('NONE') {
             <p>This claim has not been read.</p>
@@ -180,6 +185,7 @@ export class ReadingPanel {
   protected readonly reading = signal<Reading | undefined>(undefined);
   protected readonly problem = signal('');
   protected readonly asking = signal(false);
+  protected readonly late = signal(false);
   private readonly refresh = new Subject<void>();
 
   constructor() {
@@ -199,6 +205,10 @@ export class ReadingPanel {
       .subscribe((reading) => {
         this.problem.set('');
         this.reading.set(reading);
+        this.late.set(
+          reading.status === 'WAITING' &&
+            Date.now() - Date.parse(reading.requestedAt ?? '') > LATE_AFTER_MS,
+        );
       });
   }
 

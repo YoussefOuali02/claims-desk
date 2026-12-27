@@ -13,6 +13,7 @@ def flags(request: ReadingRequest, files: list[FileFacts]) -> list[Flag]:
     found: list[Flag] = []
     quotes = [file for file in files if file.kind == "REPAIR_QUOTE"]
     in_euros: list[Decimal] = []
+    total_unread = False
 
     def flag(code: str, detail: str, file_id: int | None = None) -> None:
         found.append(Flag(code=code, detail=detail, file_id=file_id))
@@ -22,7 +23,12 @@ def flags(request: ReadingRequest, files: list[FileFacts]) -> list[Flag]:
             flag("FILE_UNREADABLE", "This file could not be read", file.file_id)
 
     for quote in quotes:
-        if quote.quote_date is not None and quote.quote_date < request.incident_date:
+        if quote.quote_total is None:
+            total_unread = True
+            flag("QUOTE_TOTAL_UNREADABLE", "The total of this quote could not be read", quote.file_id)
+        if quote.quote_date is None:
+            flag("QUOTE_UNDATED", "No date could be read on this quote", quote.file_id)
+        elif quote.quote_date < request.incident_date:
             flag("QUOTE_BEFORE_INCIDENT",
                  f"Quote dated {quote.quote_date}, before the incident on {request.incident_date}", quote.file_id)
         if quote.currency is None:
@@ -33,7 +39,7 @@ def flags(request: ReadingRequest, files: list[FileFacts]) -> list[Flag]:
             in_euros.append(quote.quote_total)
 
     above = request.claimed_amount - sum(in_euros, Decimal("0"))
-    if in_euros and above > ROUNDING:
+    if in_euros and not total_unread and above > ROUNDING:
         flag("AMOUNT_ABOVE_QUOTES", f"€{above:.2f} above the quotes")
     if not quotes and request.claimed_amount > QUOTE_NEEDED_ABOVE:
         flag("NO_QUOTE", f"No repair quote for a claim above €{QUOTE_NEEDED_ABOVE:.0f}")
