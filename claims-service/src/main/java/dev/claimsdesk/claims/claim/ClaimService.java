@@ -7,6 +7,7 @@ import dev.claimsdesk.claims.file.StoredFile;
 import dev.claimsdesk.claims.policy.Policy;
 import dev.claimsdesk.claims.policy.PolicyRepository;
 import dev.claimsdesk.claims.policy.PolicyView;
+import dev.claimsdesk.claims.reading.ReadingRequests;
 import dev.claimsdesk.claims.web.ApiException;
 import java.time.Clock;
 import java.util.List;
@@ -27,14 +28,16 @@ public class ClaimService {
     private final ClaimFileRepository files;
     private final PolicyRepository policies;
     private final FileStore store;
+    private final ReadingRequests readings;
 
     ClaimService(ClaimRepository claims, ClaimHistoryRepository histories, ClaimFileRepository files,
-            PolicyRepository policies, FileStore store) {
+            PolicyRepository policies, FileStore store, ReadingRequests readings) {
         this.claims = claims;
         this.histories = histories;
         this.files = files;
         this.policies = policies;
         this.store = store;
+        this.readings = readings;
     }
 
     public ClaimDetail file(AppUser user, NewClaim request, List<MultipartFile> uploads) {
@@ -54,6 +57,7 @@ public class ClaimService {
                 request.description(), request.claimedAmount()));
         attach(claim, uploads);
         histories.save(new ClaimHistory(claim, null, user.username()));
+        readings.request(claim);
         return detail(claim);
     }
 
@@ -109,7 +113,9 @@ public class ClaimService {
         }
         store.validate(uploads);
         attach(claim, uploads);
-        return record(claim, ClaimStatus.IN_REVIEW, message.strip(), owner);
+        ClaimDetail answered = record(claim, ClaimStatus.IN_REVIEW, message.strip(), owner);
+        readings.request(claim);
+        return answered;
     }
 
     private ClaimDetail record(Claim claim, ClaimStatus next, String note, AppUser by) {
