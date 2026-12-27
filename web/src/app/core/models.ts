@@ -1,0 +1,42 @@
+// Mirrors what the claims service sends. Dates are ISO strings.
+export type Role = 'CUSTOMER' | 'HANDLER';
+export type ClaimStatus =
+  'SUBMITTED' | 'IN_REVIEW' | 'NEEDS_INFO' | 'APPROVED' | 'REJECTED' | 'PAID';
+export type Outcome = 'APPROVED' | 'REJECTED' | 'NEEDS_INFO';
+
+export interface User {
+  username: string;
+  role: Role;
+}
+
+export interface Policy {
+  id: number;
+  number: string;
+  address: string;
+  startDate: string;
+  endDate: string;
+}
+
+export interface NewClaim {
+  policyId: number;
+  incidentDate: string;
+  description: string;
+  claimedAmount: number;
+}
+
+export interface ClaimSummary {
+  id: number;
+  reference: string;
+  status: ClaimStatus;
+  incidentDate: string;
+  claimedAmount: number;
+  createdAt: string;
+}
+
+export interface ClaimDetail {
+  summary: ClaimSummary;
+  policy: Policy;
+  description: string;
+  files: { id: number; name: string; contentType: string; size: number }[];
+  history: { status: ClaimStatus; note: string | null; by: string; at: string }[];
+}
