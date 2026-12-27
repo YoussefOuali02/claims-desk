@@ -3,9 +3,16 @@ package dev.claimsdesk.claims.claim;
 import dev.claimsdesk.claims.auth.AppUser;
 import dev.claimsdesk.claims.auth.CurrentUser;
 import jakarta.validation.Valid;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
+import org.springframework.core.io.Resource;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.ResponseEntity;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestPart;
@@ -29,5 +36,26 @@ class ClaimController {
             @Valid @RequestPart("claim") NewClaim claim,
             @RequestPart(name = "files", required = false) List<MultipartFile> files) {
         return claims.file(user, claim, files == null ? List.of() : files);
+    }
+
+    @GetMapping
+    List<ClaimSummary> list(@CurrentUser AppUser user) {
+        return claims.list(user);
+    }
+
+    @GetMapping("/{id}")
+    ClaimDetail get(@CurrentUser AppUser user, @PathVariable Long id) {
+        return claims.get(user, id);
+    }
+
+    /** Always sent as a download, so an uploaded file is never rendered on the application's origin. */
+    @GetMapping("/{id}/files/{fileId}")
+    ResponseEntity<Resource> download(@CurrentUser AppUser user, @PathVariable Long id, @PathVariable Long fileId) {
+        ClaimService.Download file = claims.download(user, id, fileId);
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(file.contentType()))
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
+                        .filename(file.name(), StandardCharsets.UTF_8).build().toString())
+                .body(file.content());
     }
 }
