@@ -1,6 +1,7 @@
 package dev.claimsdesk.claims.claim;
 
 import dev.claimsdesk.claims.auth.AppUser;
+import dev.claimsdesk.claims.auth.Role;
 import dev.claimsdesk.claims.file.FileStore;
 import dev.claimsdesk.claims.file.StoredFile;
 import dev.claimsdesk.claims.policy.Policy;
@@ -9,6 +10,7 @@ import dev.claimsdesk.claims.policy.PolicyView;
 import dev.claimsdesk.claims.web.ApiException;
 import java.time.LocalDate;
 import java.util.List;
+import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -52,6 +54,37 @@ public class ClaimService {
         attach(claim, uploads);
         histories.save(new ClaimHistory(claim, null, user.username()));
         return detail(claim);
+    }
+
+    @Transactional(readOnly = true)
+    public List<ClaimSummary> list(AppUser user) {
+        List<Claim> visible = user.role() == Role.HANDLER
+                ? claims.findAllByOrderById()
+                : claims.findByOwnerIdOrderById(user.id());
+        return visible.stream().map(ClaimSummary::of).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public ClaimDetail get(AppUser user, Long id) {
+        return detail(visibleTo(user, id));
+    }
+
+    public record Download(String name, String contentType, Resource content) {
+    }
+
+    @Transactional(readOnly = true)
+    public Download download(AppUser user, Long claimId, Long fileId) {
+        Claim claim = visibleTo(user, claimId);
+        ClaimFile file = files.findByIdAndClaimId(fileId, claim.getId())
+                .orElseThrow(() -> ApiException.notFound("No such file"));
+        return new Download(file.getName(), file.getContentType(), store.load(file.getStorageKey()));
+    }
+
+    /** The one access rule: the handler sees every claim, a customer only their own. */
+    private Claim visibleTo(AppUser user, Long id) {
+        return claims.findById(id)
+                .filter(claim -> user.role() == Role.HANDLER || claim.getOwnerId().equals(user.id()))
+                .orElseThrow(() -> ApiException.notFound("No such claim"));
     }
 
     /** Stores the uploads, and removes them again if the surrounding transaction does not commit. */
