@@ -17,17 +17,15 @@ describe('NewClaimPage', () => {
     http = TestBed.inject(HttpTestingController);
     page = fixture.nativeElement;
     fixture.detectChanges();
-    http
-      .expectOne('/api/policies')
-      .flush([
-        {
-          id: 1,
-          number: 'HOME-1001',
-          address: '12 Jasmine Street',
-          startDate: '2026-01-01',
-          endDate: '2028-01-01',
-        },
-      ]);
+    http.expectOne('/api/policies').flush([
+      {
+        id: 1,
+        number: 'HOME-1001',
+        address: '12 Jasmine Street',
+        startDate: '2026-01-01',
+        endDate: '2028-01-01',
+      },
+    ]);
     await fixture.whenStable();
   });
 
