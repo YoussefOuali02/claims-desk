@@ -1,0 +1,32 @@
+{
+  "split": "held-out",
+  "incidentDate": "2026-09-09",
+  "filedOn": "2026-09-10",
+  "claimedAmount": 2400,
+  "description": "The dishwasher hose burst and ruined the kitchen floor.",
+  "messages": [],
+  "files": [
+    "../../photos/kitchen-wet.jpg",
+    "quote.pdf"
+  ],
+  "expected": {
+    "verdict": "ASK_FOR_MORE",
+    "clause": "4.4",
+    "flags": [
+      "AMOUNT_ABOVE_QUOTES"
+    ],
+    "files": {
+      "kitchen-wet.jpg": {
+        "kind": "DAMAGE_PHOTO",
+        "damageType": "WATER"
+      },
+      "quote.pdf": {
+        "kind": "REPAIR_QUOTE",
+        "quoteTotal": 800,
+        "currency": "EUR",
+        "quoteDate": "2026-09-10"
+      }
+    }
+  },
+  "quoteWork": "Replace kitchen floor"
+}

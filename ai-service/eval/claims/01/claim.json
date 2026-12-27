@@ -1,0 +1,30 @@
+{
+  "split": "tune",
+  "incidentDate": "2026-03-02",
+  "filedOn": "2026-03-03",
+  "claimedAmount": 640,
+  "description": "A pipe above the bathroom burst last night and water came through the ceiling tiles.",
+  "messages": [],
+  "files": [
+    "../../photos/ceiling-water-1.jpg",
+    "quote.pdf"
+  ],
+  "expected": {
+    "verdict": "APPROVE",
+    "clause": "2.1",
+    "flags": [],
+    "files": {
+      "ceiling-water-1.jpg": {
+        "kind": "DAMAGE_PHOTO",
+        "damageType": "WATER"
+      },
+      "quote.pdf": {
+        "kind": "REPAIR_QUOTE",
+        "quoteTotal": 640,
+        "currency": "EUR",
+        "quoteDate": "2026-03-03"
+      }
+    }
+  },
+  "quoteWork": "Replace ceiling tiles and repair the burst pipe"
+}

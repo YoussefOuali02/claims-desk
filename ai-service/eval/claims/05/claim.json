@@ -1,0 +1,29 @@
+{
+  "split": "tune",
+  "incidentDate": "2026-02-14",
+  "filedOn": "2026-02-15",
+  "claimedAmount": 310,
+  "description": "Someone forced the lock of the back door and took the heating controls fixed inside it.",
+  "messages": [],
+  "files": [
+    "../../photos/door-lock.jpg",
+    "quote.pdf"
+  ],
+  "expected": {
+    "verdict": "APPROVE",
+    "clause": "2.4",
+    "flags": [],
+    "files": {
+      "door-lock.jpg": {
+        "kind": "DAMAGE_PHOTO"
+      },
+      "quote.pdf": {
+        "kind": "REPAIR_QUOTE",
+        "quoteTotal": 310,
+        "currency": "EUR",
+        "quoteDate": "2026-02-15"
+      }
+    }
+  },
+  "quoteWork": "Replace lock, door edge and heating controls"
+}

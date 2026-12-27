@@ -1,0 +1,21 @@
+{
+  "split": "tune",
+  "incidentDate": "2026-06-13",
+  "filedOn": "2026-06-14",
+  "claimedAmount": 220,
+  "description": "I was angry during an argument and cut a hole in the living room wall.",
+  "messages": [],
+  "files": [
+    "../../photos/wall-hole.jpg"
+  ],
+  "expected": {
+    "verdict": "REJECT",
+    "clause": "3.3",
+    "flags": [],
+    "files": {
+      "wall-hole.jpg": {
+        "kind": "DAMAGE_PHOTO"
+      }
+    }
+  }
+}

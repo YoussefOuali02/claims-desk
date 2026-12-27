@@ -1,0 +1,37 @@
+{
+  "split": "tune",
+  "incidentDate": "2026-09-03",
+  "filedOn": "2026-09-05",
+  "claimedAmount": 630,
+  "description": "A burst pipe in the loft damaged the bedroom ceiling.",
+  "messages": [],
+  "files": [
+    "../../photos/ceiling-water-2.jpg",
+    "plumber.pdf",
+    "painter.pdf"
+  ],
+  "expected": {
+    "verdict": "APPROVE",
+    "clause": "2.1",
+    "flags": [],
+    "files": {
+      "ceiling-water-2.jpg": {
+        "kind": "DAMAGE_PHOTO",
+        "damageType": "WATER"
+      },
+      "plumber.pdf": {
+        "kind": "REPAIR_QUOTE",
+        "quoteTotal": 350,
+        "currency": "EUR",
+        "quoteDate": "2026-09-04"
+      },
+      "painter.pdf": {
+        "kind": "REPAIR_QUOTE",
+        "quoteTotal": 280,
+        "currency": "EUR",
+        "quoteDate": "2026-09-05"
+      }
+    }
+  },
+  "quoteWork": "Plumbing and repainting"
+}

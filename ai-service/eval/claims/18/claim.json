@@ -1,0 +1,21 @@
+{
+  "split": "tune",
+  "incidentDate": "2026-07-20",
+  "filedOn": "2026-07-21",
+  "claimedAmount": 260,
+  "description": "While fitting a shelf I drilled into the wall and a square of plasterboard broke out.",
+  "messages": [],
+  "files": [
+    "../../photos/wall-hole.jpg"
+  ],
+  "expected": {
+    "verdict": "REJECT",
+    "clause": "3.4",
+    "flags": [],
+    "files": {
+      "wall-hole.jpg": {
+        "kind": "DAMAGE_PHOTO"
+      }
+    }
+  }
+}

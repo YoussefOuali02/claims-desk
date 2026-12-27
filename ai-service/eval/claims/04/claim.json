@@ -1,0 +1,30 @@
+{
+  "split": "tune",
+  "incidentDate": "2026-05-06",
+  "filedOn": "2026-05-08",
+  "claimedAmount": 12400,
+  "description": "An electrical fault started a fire in the back room during the night.",
+  "messages": [],
+  "files": [
+    "../../photos/fire-house-inside.jpg",
+    "quote.pdf"
+  ],
+  "expected": {
+    "verdict": "APPROVE",
+    "clause": "2.2",
+    "flags": [],
+    "files": {
+      "fire-house-inside.jpg": {
+        "kind": "DAMAGE_PHOTO",
+        "damageType": "FIRE"
+      },
+      "quote.pdf": {
+        "kind": "REPAIR_QUOTE",
+        "quoteTotal": 12400,
+        "currency": "EUR",
+        "quoteDate": "2026-05-08"
+      }
+    }
+  },
+  "quoteWork": "Strip burnt timber, rewire and replaster the back room"
+}

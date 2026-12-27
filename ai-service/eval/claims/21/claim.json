@@ -1,0 +1,30 @@
+{
+  "split": "held-out",
+  "incidentDate": "2026-02-08",
+  "filedOn": "2026-02-09",
+  "claimedAmount": 520,
+  "description": "The radiator pipe burst and water came through to the room below.",
+  "messages": [],
+  "files": [
+    "../../photos/water-3.jpg",
+    "quote.pdf"
+  ],
+  "expected": {
+    "verdict": "APPROVE",
+    "clause": "2.1",
+    "flags": [],
+    "files": {
+      "water-3.jpg": {
+        "kind": "DAMAGE_PHOTO",
+        "damageType": "WATER"
+      },
+      "quote.pdf": {
+        "kind": "REPAIR_QUOTE",
+        "quoteTotal": 520,
+        "currency": "EUR",
+        "quoteDate": "2026-02-09"
+      }
+    }
+  },
+  "quoteWork": "Replace pipe section and repaint"
+}

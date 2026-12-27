@@ -1,0 +1,29 @@
+{
+  "split": "held-out",
+  "incidentDate": "2026-05-30",
+  "filedOn": "2026-05-31",
+  "claimedAmount": 640,
+  "description": "Burglars smashed the panes of the front door to get in and damaged the frame.",
+  "messages": [],
+  "files": [
+    "../../photos/door-broken.jpg",
+    "quote.pdf"
+  ],
+  "expected": {
+    "verdict": "APPROVE",
+    "clause": "2.4",
+    "flags": [],
+    "files": {
+      "door-broken.jpg": {
+        "kind": "DAMAGE_PHOTO"
+      },
+      "quote.pdf": {
+        "kind": "REPAIR_QUOTE",
+        "quoteTotal": 640,
+        "currency": "EUR",
+        "quoteDate": "2026-05-31"
+      }
+    }
+  },
+  "quoteWork": "New glazing and door frame repair"
+}
