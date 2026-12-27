@@ -1,4 +1,4 @@
-package dev.claimsdesk.claims.reading;
+package dev.claimsdesk.claims.messaging;
 
 import java.util.concurrent.TimeUnit;
 import org.slf4j.Logger;
@@ -9,7 +9,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * Publishes the waiting messages, oldest first. A row is marked sent only after Kafka confirms it, so a
- * message can be sent twice but never lost. The receiver recognises a repeat by its request id.
+ * message can be sent twice but never lost. Receivers recognise a repeat.
  */
 @Component
 class OutboxRelay {

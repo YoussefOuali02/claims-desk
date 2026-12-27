@@ -141,7 +141,7 @@ class ReadingIT extends ClaimTestSupport {
         long claimId = newClaim(signedIn("amira"));
         ApiClient hana = signedIn("hana");
         hana.post("/api/claims/" + claimId + "/start-review", Map.of());
-        hana.post("/api/claims/" + claimId + "/decision", Map.of("outcome", "APPROVED"));
+        hana.post("/api/claims/" + claimId + "/decision", Map.of("outcome", "APPROVED", "amount", 600));
 
         assertThat(hana.post("/api/claims/" + claimId + "/reading", Map.of()).status()).isEqualTo(409);
     }

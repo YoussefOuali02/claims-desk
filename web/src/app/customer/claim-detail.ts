@@ -7,6 +7,7 @@ import { ApiService } from '../core/api.service';
 import { problemOf } from '../core/problem';
 import { FILE_LIMITS, overLimits } from '../core/files';
 import { ClaimView } from '../shared/claim-view';
+import { refreshWhileAwaitingPayout } from '../shared/payout-refresh';
 
 @Component({
   selector: 'app-claim-detail',
@@ -60,6 +61,10 @@ export class ClaimDetailPage {
   protected readonly sending = signal(false);
   protected readonly failure = signal('');
   private files: File[] = [];
+
+  constructor() {
+    refreshWhileAwaitingPayout(this.claim, () => this.api.claim(this.id()));
+  }
 
   protected choose(event: Event): void {
     this.files = Array.from((event.target as HTMLInputElement).files ?? []);

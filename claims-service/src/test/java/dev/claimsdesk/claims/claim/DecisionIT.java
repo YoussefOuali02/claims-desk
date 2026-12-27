@@ -4,10 +4,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.claimsdesk.claims.ApiClient;
 import dev.claimsdesk.claims.ClaimTestSupport;
+import java.math.BigDecimal;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class DecisionIT extends ClaimTestSupport {
 
@@ -18,7 +21,47 @@ class DecisionIT extends ClaimTestSupport {
     }
 
     private ApiClient.Reply decide(ApiClient client, long id, String outcome, String note) {
-        return client.post("/api/claims/" + id + "/decision", Map.of("outcome", outcome, "note", note));
+        return outcome.equals("APPROVED")
+                ? approve(client, id, note, "600.00")
+                : client.post("/api/claims/" + id + "/decision", Map.of("outcome", outcome, "note", note));
+    }
+
+    private ApiClient.Reply approve(ApiClient client, long id, String note, String amount) {
+        return client.post("/api/claims/" + id + "/decision",
+                Map.of("outcome", "APPROVED", "note", note, "amount", new BigDecimal(amount)));
+    }
+
+    @Test
+    void approvingNeedsAnAmount() {
+        ApiClient hana = signedIn("hana");
+        long id = claimInReview(hana);
+
+        ApiClient.Reply reply = hana.post("/api/claims/" + id + "/decision", Map.of("outcome", "APPROVED", "note", ""));
+
+        assertThat(reply.status()).isEqualTo(400);
+        assertThat(reply.json().get("field").asString()).isEqualTo("amount");
+    }
+
+    // The claims these tests file ask for 850.50.
+    @ParameterizedTest
+    @ValueSource(strings = {"850.51", "0", "-1", "600.005"})
+    void anAmountThatCannotBeApprovedIs400(String amount) {
+        ApiClient hana = signedIn("hana");
+        long id = claimInReview(hana);
+
+        ApiClient.Reply reply = approve(hana, id, "", amount);
+
+        assertThat(reply.status()).isEqualTo(400);
+        assertThat(reply.json().get("field").asString()).isEqualTo("amount");
+        assertThat(hana.get("/api/claims/" + id).json().get("summary").get("status").asString())
+                .isEqualTo("IN_REVIEW");
+    }
+
+    @Test
+    void theWholeClaimedAmountCanBeApproved() {
+        ApiClient hana = signedIn("hana");
+
+        assertThat(approve(hana, claimInReview(hana), "", "850.50").status()).isEqualTo(200);
     }
 
     @Test

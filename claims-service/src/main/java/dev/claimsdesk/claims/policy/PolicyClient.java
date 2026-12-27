@@ -1,5 +1,6 @@
 package dev.claimsdesk.claims.policy;
 
+import java.math.BigDecimal;
 import java.net.http.HttpClient;
 import java.time.Duration;
 import java.util.List;
@@ -58,6 +59,13 @@ public class PolicyClient {
                 return Optional.empty();
             }
         });
+    }
+
+    public PayoutQuote quote(String number, BigDecimal amount) {
+        return answered(() -> http.get()
+                .uri("/internal/payout-quote?policy={number}&amount={amount}", number, amount.toPlainString())
+                .retrieve()
+                .body(PayoutQuote.class));
     }
 
     private <T> T answered(Supplier<T> call) {

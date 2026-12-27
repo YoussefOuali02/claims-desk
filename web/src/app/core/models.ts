@@ -41,6 +41,21 @@ export interface ClaimDetail {
   description: string;
   files: { id: number; name: string; contentType: string; size: number }[];
   history: { status: ClaimStatus; note: string | null; by: string; at: string }[];
+  // Null unless an amount was approved. The figures stay null until the payout is recorded.
+  payout: {
+    approvedAmount: number;
+    excess: number | null;
+    coverLimit: number | null;
+    amountPaid: number | null;
+  } | null;
+}
+
+/** What approving an amount would pay. */
+export interface PayoutQuote {
+  approved: number;
+  excess: number;
+  coverLimit: number;
+  payable: number;
 }
 
 export interface FileFacts {

@@ -2,13 +2,9 @@ package dev.claimsdesk.claims.reading;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.kafka.annotation.KafkaListener;
-import org.springframework.kafka.listener.DefaultErrorHandler;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.util.backoff.ExponentialBackOff;
-import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
 
 /** Saves the readings that come back from the AI service. */
@@ -23,19 +19,6 @@ class ReadingListener {
     ReadingListener(ClaimReadingRepository readings, JsonMapper json) {
         this.readings = readings;
         this.json = json;
-    }
-
-    /**
-     * A message that cannot be understood is logged and skipped. Anything else, such as the database being
-     * away, is tried again until it works, so that no result is lost.
-     */
-    @Bean
-    static DefaultErrorHandler readingErrorHandler() {
-        ExponentialBackOff backOff = new ExponentialBackOff(1000, 2);
-        backOff.setMaxInterval(30_000);
-        DefaultErrorHandler handler = new DefaultErrorHandler(backOff);
-        handler.addNotRetryableExceptions(JacksonException.class, IllegalArgumentException.class);
-        return handler;
     }
 
     @KafkaListener(topics = Topics.COMPLETED)

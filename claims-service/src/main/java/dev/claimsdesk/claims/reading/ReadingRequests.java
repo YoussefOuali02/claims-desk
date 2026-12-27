@@ -4,6 +4,8 @@ import dev.claimsdesk.claims.claim.Claim;
 import dev.claimsdesk.claims.claim.ClaimFileRepository;
 import dev.claimsdesk.claims.claim.ClaimHistoryRepository;
 import dev.claimsdesk.claims.claim.ClaimStatus;
+import dev.claimsdesk.claims.messaging.OutboxMessage;
+import dev.claimsdesk.claims.messaging.OutboxRepository;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.UUID;

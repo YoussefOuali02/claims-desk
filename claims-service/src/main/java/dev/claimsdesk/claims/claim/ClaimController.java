@@ -3,9 +3,11 @@ package dev.claimsdesk.claims.claim;
 import dev.claimsdesk.claims.auth.AppUser;
 import dev.claimsdesk.claims.auth.CurrentUser;
 import dev.claimsdesk.claims.policy.Policy;
+import dev.claimsdesk.claims.policy.PayoutQuote;
 import dev.claimsdesk.claims.policy.PolicyClient;
 import dev.claimsdesk.claims.web.ApiException;
 import jakarta.validation.Valid;
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import org.springframework.core.io.Resource;
@@ -67,6 +69,12 @@ class ClaimController {
     @PostMapping("/{id}/decision")
     ClaimDetail decide(@CurrentUser AppUser user, @PathVariable Long id, @Valid @RequestBody Decision decision) {
         return claims.decide(user, id, decision);
+    }
+
+    /** What approving this amount would pay. Nothing is recorded. */
+    @GetMapping("/{id}/payout-quote")
+    PayoutQuote quote(@CurrentUser AppUser user, @PathVariable Long id, @RequestParam BigDecimal amount) {
+        return policies.quote(claims.policyToQuote(user, id, amount), amount);
     }
 
     @PostMapping(path = "/{id}/answer", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)

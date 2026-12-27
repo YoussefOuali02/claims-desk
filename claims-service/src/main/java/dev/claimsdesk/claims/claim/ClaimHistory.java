@@ -25,7 +25,7 @@ public class ClaimHistory {
     protected ClaimHistory() {
     }
 
-    ClaimHistory(Claim claim, String note, String actor) {
+    public ClaimHistory(Claim claim, String note, String actor) {
         this.claimId = claim.getId();
         this.status = claim.getStatus();
         this.note = note;

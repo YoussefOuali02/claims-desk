@@ -1,9 +1,9 @@
-package dev.claimsdesk.claims.reading;
+package dev.claimsdesk.claims.messaging;
 
 import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
 
-interface OutboxRepository extends JpaRepository<OutboxMessage, Long> {
+public interface OutboxRepository extends JpaRepository<OutboxMessage, Long> {
 
     List<OutboxMessage> findTop50BySentAtIsNullOrderById();
 }
