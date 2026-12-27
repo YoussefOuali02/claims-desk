@@ -63,7 +63,7 @@ class Pipeline:
             raise PermanentError("The model named a clause that is not in the policy. Try Read again.")
         return ReadingResult(verdict=judgement.verdict, reason=judgement.reason, ask=judgement.ask,
                              clause=Clause(number=judgement.clause_number, text=wording),
-                             damage_type=judgement.damage_type, model=self.reader.model, files=files, flags=found)
+                             damage_type=judgement.damage_type, model=judgement.model or self.reader.model, files=files, flags=found)
 
     async def _facts(self, claim_id: int, ref) -> FileFacts:
         facts = await self.store.file_facts(ref.id, self.reader.name)
