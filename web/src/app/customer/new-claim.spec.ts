@@ -83,11 +83,50 @@ describe('NewClaimPage', () => {
     expect(error('incidentDate')).toBe('The incident date is outside the policy period');
   });
 
+  function attach(files: File[]) {
+    const input = page.querySelector<HTMLInputElement>('[data-field="files"] input')!;
+    Object.defineProperty(input, 'files', { value: files, configurable: true });
+    input.dispatchEvent(new Event('change'));
+  }
+
+  const photo = (name: string, megabytes = 0) =>
+    new File([new Uint8Array(megabytes * 1024 * 1024)], name);
+
+  it.each([
+    ['six files', Array.from({ length: 6 }, (_, i) => photo(`${i}.jpg`))],
+    ['a file over 10 MB', [photo('huge.jpg', 11)]],
+  ])('refuses %s before uploading anything', async (_, files) => {
+    fill();
+    attach(files);
+    await submit();
+
+    http.expectNone('/api/claims');
+    expect(error('files')).toBe('Attach at most 5 files of up to 10 MB each');
+  });
+
   it('disables the button while the claim is being sent', async () => {
     fill();
     await submit();
 
     expect(page.querySelector<HTMLButtonElement>('button[type="submit"]')!.disabled).toBe(true);
     http.expectOne('/api/claims');
+  });
+});
+
+describe('NewClaimPage when the policies cannot be loaded', () => {
+  it('says so and does not offer to send', async () => {
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    });
+    const fixture = TestBed.createComponent(NewClaimPage);
+    fixture.detectChanges();
+    TestBed.inject(HttpTestingController)
+      .expectOne('/api/policies')
+      .flush('', { status: 500, statusText: 'Server Error' });
+    await fixture.whenStable();
+
+    const page: HTMLElement = fixture.nativeElement;
+    expect(page.querySelector('[role="alert"]')?.textContent).toContain('could not be loaded');
+    expect(page.querySelector<HTMLButtonElement>('button[type="submit"]')!.disabled).toBe(true);
   });
 });

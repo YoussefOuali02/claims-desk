@@ -42,7 +42,7 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     protected ResponseEntity<Object> handleMaxUploadSizeExceededException(MaxUploadSizeExceededException e,
             HttpHeaders headers, HttpStatusCode status, WebRequest request) {
         return ResponseEntity.status(HttpStatus.CONTENT_TOO_LARGE)
-                .body(problem(HttpStatus.CONTENT_TOO_LARGE, "Each file must be 10 MB or smaller", "files"));
+                .body(problem(HttpStatus.CONTENT_TOO_LARGE, "Attach at most 5 files of up to 10 MB each", "files"));
     }
 
     private ProblemDetail problem(HttpStatus status, String detail, String field) {
