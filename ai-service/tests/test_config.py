@@ -29,7 +29,7 @@ def test_the_model_can_be_chosen():
 
 
 def test_gemini_has_its_own_default_model():
-    assert Settings.from_environment({"GEMINI_API_KEY": "key"}).model == "gemini-3.8-flash"
+    assert Settings.from_environment({"GEMINI_API_KEY": "key"}).model == "gemini-3.5-flash-lite"
     assert Settings.from_environment({"GEMINI_API_KEY": "key", "AI_MODEL": "gemini-3.6-flash"}).model == "gemini-3.6-flash"
 
 

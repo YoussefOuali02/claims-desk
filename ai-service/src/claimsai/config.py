@@ -4,7 +4,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 
 MODES = ("claude", "gemini", "fake", "off")
-DEFAULT_MODELS = {"gemini": "gemini-3.8-flash"}
+DEFAULT_MODELS = {"gemini": "gemini-3.5-flash-lite"}
 
 
 @dataclass(frozen=True)

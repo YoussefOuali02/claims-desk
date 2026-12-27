@@ -3,6 +3,7 @@
 import asyncio
 import io
 import json
+import socket
 from types import SimpleNamespace
 
 import httpx2
@@ -240,3 +241,24 @@ def test_a_busy_free_tier_is_waited_for():
 
     assert retries.attempts > 1 and retries.initial_delay >= 5
     assert 429 in retries.http_status_codes
+
+
+@pytest.fixture
+def silent_server(monkeypatch):
+    """A server that takes the request and never answers."""
+    server = socket.create_server(("127.0.0.1", 0))
+    monkeypatch.setenv("GOOGLE_GEMINI_BASE_URL", f"http://127.0.0.1:{server.getsockname()[1]}")
+    yield server
+    server.close()
+
+
+def test_a_call_that_hangs_is_given_up(silent_server, monkeypatch):
+    monkeypatch.setattr(gemini, "TIMEOUT_MS", 500)
+    monkeypatch.setattr(gemini, "RETRIES", types.HttpRetryOptions(attempts=1))
+    reader = gemini.GeminiReader(gemini.client("the-key"), MODEL)
+
+    async def read_within_five_seconds():
+        await asyncio.wait_for(reader.read_file("a.jpg", "image/jpeg", jpeg()), timeout=5)
+
+    with pytest.raises(TransientError):
+        asyncio.run(read_within_five_seconds())

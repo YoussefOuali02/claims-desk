@@ -31,7 +31,7 @@ The app runs without an API key; the handler then sees "AI reading is off". Thre
 | `GEMINI_API_KEY=...` and `AI_MODE=` empty | Gemini reads the files and judges the claim. Free on a [Google AI Studio](https://aistudio.google.com/apikey) project without billing, within its limits. |
 | `ANTHROPIC_API_KEY=...` and `AI_MODE=` empty | Claude reads the files and judges the claim. Each call is paid for. Used first when both keys are set. |
 
-Restart with `docker compose up -d` after a change. With a key, the files and description of a claim are sent to Google's or Anthropic's API, so use made-up data only. On Gemini's free tier Google [may use what is sent to improve its products, and people may review it](https://ai.google.dev/gemini-api/terms); its terms also require the paid tier for an app offered to users in the EEA, Switzerland or the UK. The default Claude model, Claude Opus 5.6, needs 30-day data retention: an organization set to zero data retention gets an error. `AI_MODEL` chooses another model (the defaults are `gemini-3.8-flash` and `claude-opus-5-6`; the Gemini reader needs a Gemini 3 model). Claims filed earlier are read when the handler presses "Read this claim" or "Read again".
+Restart with `docker compose up -d` after a change. With a key, the files and description of a claim are sent to Google's or Anthropic's API, so use made-up data only. On Gemini's free tier Google [may use what is sent to improve its products, and people may review it](https://ai.google.dev/gemini-api/terms); its terms also require the paid tier for an app offered to users in the EEA, Switzerland or the UK. The default Claude model, Claude Opus 5.6, needs 30-day data retention: an organization set to zero data retention gets an error. `AI_MODEL` chooses another model (the defaults are `gemini-3.5-flash-lite`, which answered in seconds on the free tier on 2026-12-27, when `gemini-3.8-flash` often timed out, and `claude-opus-5-6`; the Gemini reader needs a Gemini 3 model). Claims filed earlier are read when the handler presses "Read this claim" or "Read again".
 
 ### How accurate is it?
 
@@ -49,7 +49,7 @@ and then, once the prompts are settled, this for the score (about 27 paid calls)
 cd ai-service && .venv/bin/python -m claimsai.eval --split held-out --yes
 ```
 
-To score Gemini instead, set `GEMINI_API_KEY` in your shell and add `--model gemini-3.8-flash` to either command. The free tier has a daily limit, which a full run may reach.
+To score Gemini instead, set `GEMINI_API_KEY` in your shell and add `--model gemini-3.5-flash-lite` to either command. The free tier limits calls per day: on 2026-12-27 it allowed 500 on `gemini-3.5-flash-lite` and 20 on `gemini-3.8-flash`, so a full run fits only the first.
 
 ## How it works
 

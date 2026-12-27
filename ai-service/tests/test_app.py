@@ -24,5 +24,5 @@ def test_the_mode_decides_who_reads():
 def test_gemini_reads_when_it_is_the_key_given():
     reader = reader_for(Settings.from_environment({"GEMINI_API_KEY": "key"}))
 
-    assert reader.model == "gemini-3.8-flash"
-    assert reader.name.startswith("gemini-3.8-flash/")
+    assert reader.model == "gemini-3.5-flash-lite"
+    assert reader.name.startswith("gemini-3.5-flash-lite/")

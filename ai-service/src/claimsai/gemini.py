@@ -11,8 +11,10 @@ from claimsai.reader import PermanentError, TransientError
 
 log = logging.getLogger(__name__)
 
+# The library waits for ever unless told otherwise, and one stuck call would hold up every claim behind it.
+TIMEOUT_MS = 60_000
 # The free tier allows only a few calls a minute, so a "too many requests" answer is worth waiting out.
-RETRIES = types.HttpRetryOptions(attempts=4, initial_delay=5, max_delay=60,
+RETRIES = types.HttpRetryOptions(attempts=3, initial_delay=10, max_delay=60,
                                  http_status_codes=[429, 500, 502, 503, 504])
 _DECLINES = {types.FinishReason.SAFETY, types.FinishReason.RECITATION, types.FinishReason.BLOCKLIST,
              types.FinishReason.PROHIBITED_CONTENT, types.FinishReason.SPII, types.FinishReason.IMAGE_SAFETY}
@@ -20,7 +22,8 @@ _DECLINES = {types.FinishReason.SAFETY, types.FinishReason.RECITATION, types.Fin
 
 def client(key: str) -> genai.Client:
     # The key is passed by hand: left to itself the library prefers GOOGLE_API_KEY, which may be another account's.
-    return genai.Client(api_key=key, vertexai=False, http_options=types.HttpOptions(retry_options=RETRIES))
+    return genai.Client(api_key=key, vertexai=False,
+                        http_options=types.HttpOptions(timeout=TIMEOUT_MS, retry_options=RETRIES))
 
 
 class GeminiReader(ModelReader):
