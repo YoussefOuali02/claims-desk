@@ -5,13 +5,16 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
 import { ApiService } from '../core/api.service';
-import { ClaimDetail, Outcome } from '../core/models';
+import { ClaimDetail, ClaimStatus, Outcome } from '../core/models';
 import { problemOf } from '../core/problem';
 import { ClaimView } from '../shared/claim-view';
+import { ReadingPanel } from './reading';
+
+const DECIDED: ClaimStatus[] = ['APPROVED', 'REJECTED', 'PAID'];
 
 @Component({
   selector: 'app-review',
-  imports: [ClaimView, ReactiveFormsModule, RouterLink],
+  imports: [ClaimView, ReactiveFormsModule, ReadingPanel, RouterLink],
   template: `
     <p><a routerLink="/queue">← Claims queue</a></p>
     @if (claim(); as claim) {
@@ -19,6 +22,11 @@ import { ClaimView } from '../shared/claim-view';
         <p class="error" role="alert">{{ failure() }}</p>
       }
       <app-claim-view [claim]="claim" />
+      <app-reading
+        [claimId]="id()"
+        [files]="claim.files"
+        [decided]="decided.includes(claim.summary.status)"
+      />
 
       @switch (claim.summary.status) {
         @case ('SUBMITTED') {
@@ -68,6 +76,7 @@ import { ClaimView } from '../shared/claim-view';
 })
 export class ReviewPage {
   private readonly api = inject(ApiService);
+  protected readonly decided = DECIDED;
   readonly id = input.required<string>();
   protected readonly resource = rxResource({
     params: () => this.id(),
