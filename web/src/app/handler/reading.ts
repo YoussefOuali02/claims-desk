@@ -37,7 +37,7 @@ const KINDS: Record<FileFacts['kind'], string> = {
   selector: 'app-reading',
   imports: [CurrencyPipe, DatePipe, DecimalPipe],
   template: `
-    <header class="title">
+    <div class="head">
       <h2>AI reading</h2>
       @if (!decided() && reading(); as reading) {
         @if (reading.status !== 'WAITING') {
@@ -46,7 +46,7 @@ const KINDS: Record<FileFacts['kind'], string> = {
           </button>
         }
       }
-    </header>
+    </div>
 
     @if (problem()) {
       <p class="error" role="alert">{{ problem() }}</p>
@@ -146,7 +146,11 @@ const KINDS: Record<FileFacts['kind'], string> = {
       margin: 0;
       padding-left: 1.25rem;
     }
-    .title {
+    .head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
       margin: 1.5rem 0 0.5rem;
     }
     .verdict {
