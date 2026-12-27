@@ -35,6 +35,8 @@ async function signOut(page: Page) {
 async function fileClaim(page: Page): Promise<string> {
   await signIn(page, 'amira');
   await page.getByRole('link', { name: 'File a claim' }).click();
+  // The customer's policy is chosen for them, with what it takes off and covers.
+  await expect(page.getByText('Excess €150.00, cover up to €10,000.00')).toBeVisible();
   await page.getByLabel('When did it happen?').fill(new Date(Date.now() - 2 * 86_400_000).toISOString().slice(0, 10));
   await page.getByLabel('What happened?').fill('A pipe under the kitchen sink leaked and damaged the cabinet.');
   await page.getByLabel('Amount claimed').fill('850.50');

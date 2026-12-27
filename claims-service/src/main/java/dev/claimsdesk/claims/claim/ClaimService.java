@@ -5,8 +5,6 @@ import dev.claimsdesk.claims.auth.Role;
 import dev.claimsdesk.claims.file.FileStore;
 import dev.claimsdesk.claims.file.StoredFile;
 import dev.claimsdesk.claims.policy.Policy;
-import dev.claimsdesk.claims.policy.PolicyRepository;
-import dev.claimsdesk.claims.policy.PolicyView;
 import dev.claimsdesk.claims.reading.ReadingRequests;
 import dev.claimsdesk.claims.web.ApiException;
 import java.time.Clock;
@@ -26,25 +24,20 @@ public class ClaimService {
     private final ClaimRepository claims;
     private final ClaimHistoryRepository histories;
     private final ClaimFileRepository files;
-    private final PolicyRepository policies;
     private final FileStore store;
     private final ReadingRequests readings;
 
     ClaimService(ClaimRepository claims, ClaimHistoryRepository histories, ClaimFileRepository files,
-            PolicyRepository policies, FileStore store, ReadingRequests readings) {
+            FileStore store, ReadingRequests readings) {
         this.claims = claims;
         this.histories = histories;
         this.files = files;
-        this.policies = policies;
         this.store = store;
         this.readings = readings;
     }
 
-    public ClaimDetail file(AppUser user, NewClaim request, List<MultipartFile> uploads) {
-        // Someone else's policy looks exactly like a missing one.
-        Policy policy = policies.findById(request.policyId())
-                .filter(candidate -> candidate.getHolderId().equals(user.id()))
-                .orElseThrow(() -> ApiException.notFound("No such policy"));
+    /** The policy is fetched by the caller, so that no transaction waits on the policy service. */
+    public ClaimDetail file(AppUser user, NewClaim request, Policy policy, List<MultipartFile> uploads) {
         if (IncidentDates.isFuture(request.incidentDate(), Clock.systemUTC())) {
             throw ApiException.badRequest("incidentDate", "The incident date cannot be in the future");
         }
@@ -53,7 +46,7 @@ public class ClaimService {
         }
         store.validate(uploads);
 
-        Claim claim = claims.save(new Claim(policy.getId(), user.id(), request.incidentDate(),
+        Claim claim = claims.save(new Claim(policy, user.id(), request.incidentDate(),
                 request.description(), request.claimedAmount()));
         attach(claim, uploads);
         histories.save(new ClaimHistory(claim, null, user.username()));
@@ -150,8 +143,7 @@ public class ClaimService {
     }
 
     private ClaimDetail detail(Claim claim) {
-        PolicyView policy = PolicyView.of(policies.findById(claim.getPolicyId()).orElseThrow());
-        return new ClaimDetail(ClaimSummary.of(claim), policy, claim.getDescription(),
+        return new ClaimDetail(ClaimSummary.of(claim), claim.policy(), claim.getDescription(),
                 files.findByClaimIdOrderById(claim.getId()).stream()
                         .map(file -> new ClaimDetail.FileView(file.getId(), file.getName(),
                                 file.getContentType(), file.getSize()))

@@ -1,11 +1,9 @@
 package dev.claimsdesk.claims.policy;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
-public record PolicyView(Long id, String number, String address, LocalDate startDate, LocalDate endDate) {
-
-    public static PolicyView of(Policy policy) {
-        return new PolicyView(policy.getId(), policy.getNumber(), policy.getAddress(),
-                policy.getStartDate(), policy.getEndDate());
-    }
+/** What the browser sees. The excess and limit are left out of the copy a claim keeps. */
+public record PolicyView(String number, String address, LocalDate startDate, LocalDate endDate, BigDecimal excess,
+        BigDecimal coverLimit) {
 }

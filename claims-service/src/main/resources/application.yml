@@ -44,5 +44,6 @@ server:
 app:
   demo-password: ${DEMO_PASSWORD:}
   upload-dir: ${UPLOAD_DIR:./uploads}
-  # Shared with the AI service. While it is empty, the internal addresses refuse everyone.
+  # Shared with the AI and policy services. While it is empty, the internal addresses refuse everyone.
   service-token: ${SERVICE_TOKEN:}
+  policy-url: ${POLICY_URL:http://localhost:8081}

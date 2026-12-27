@@ -23,13 +23,13 @@ public abstract class ClaimTestSupport extends IntegrationTest {
     @Autowired
     protected JdbcTemplate jdbc;
 
-    protected long ownPolicyId(ApiClient customer) {
-        return customer.get("/api/policies").json().get(0).get("id").asLong();
+    protected String ownPolicy(ApiClient customer) {
+        return customer.get("/api/policies").json().get(0).get("number").asString();
     }
 
-    protected Map<String, Object> claimFields(long policyId) {
+    protected Map<String, Object> claimFields(String policyNumber) {
         Map<String, Object> claim = new LinkedHashMap<>();
-        claim.put("policyId", policyId);
+        claim.put("policyNumber", policyNumber);
         claim.put("incidentDate", LocalDate.now().minusDays(3).toString());
         claim.put("description", "Water leak under the kitchen sink damaged the cabinet.");
         claim.put("claimedAmount", new BigDecimal("850.50"));
@@ -45,7 +45,7 @@ public abstract class ClaimTestSupport extends IntegrationTest {
 
     /** Files a valid claim with one photo and returns its id. */
     protected long newClaim(ApiClient customer) {
-        ApiClient.Reply reply = file(customer, claimFields(ownPolicyId(customer)),
+        ApiClient.Reply reply = file(customer, claimFields(ownPolicy(customer)),
                 ApiClient.Part.file("leak.jpg", "image/jpeg", JPEG));
         assertThat(reply.status()).isEqualTo(201);
         return reply.json().get("summary").get("id").asLong();

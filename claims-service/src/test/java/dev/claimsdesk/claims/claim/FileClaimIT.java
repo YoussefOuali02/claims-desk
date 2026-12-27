@@ -24,7 +24,7 @@ class FileClaimIT extends ClaimTestSupport {
     void filingCreatesSubmittedClaimWithHistory() {
         ApiClient amira = signedIn("amira");
 
-        ApiClient.Reply reply = file(amira, claimFields(ownPolicyId(amira)),
+        ApiClient.Reply reply = file(amira, claimFields(ownPolicy(amira)),
                 ApiClient.Part.file("leak.jpg", "image/jpeg", JPEG),
                 ApiClient.Part.file("quote.pdf", "application/pdf", PDF));
 
@@ -59,7 +59,7 @@ class FileClaimIT extends ClaimTestSupport {
 
     private void assertRejectedField(String name, Object value, String expectedField) {
         ApiClient amira = signedIn("amira");
-        Map<String, Object> claim = claimFields(ownPolicyId(amira));
+        Map<String, Object> claim = claimFields(ownPolicy(amira));
         claim.put(name, value);
 
         ApiClient.Reply reply = file(amira, claim);
@@ -70,7 +70,7 @@ class FileClaimIT extends ClaimTestSupport {
 
     @Test
     void otherCustomersPolicyIs404() {
-        long karimsPolicy = ownPolicyId(signedIn("karim"));
+        String karimsPolicy = ownPolicy(signedIn("karim"));
 
         ApiClient.Reply reply = file(signedIn("amira"), claimFields(karimsPolicy));
 
@@ -79,7 +79,7 @@ class FileClaimIT extends ClaimTestSupport {
 
     @Test
     void handlerCannotFile() {
-        long policy = ownPolicyId(signedIn("amira"));
+        String policy = ownPolicy(signedIn("amira"));
 
         assertThat(file(signedIn("hana"), claimFields(policy)).status()).isEqualTo(403);
     }
@@ -88,7 +88,7 @@ class FileClaimIT extends ClaimTestSupport {
     void disguisedFileIs415() {
         ApiClient amira = signedIn("amira");
 
-        ApiClient.Reply reply = file(amira, claimFields(ownPolicyId(amira)),
+        ApiClient.Reply reply = file(amira, claimFields(ownPolicy(amira)),
                 ApiClient.Part.file("photo.jpg", "image/jpeg", "<html>not a photo</html>".getBytes()));
 
         assertThat(reply.status()).isEqualTo(415);
@@ -101,7 +101,7 @@ class FileClaimIT extends ClaimTestSupport {
         byte[] huge = new byte[11 * 1024 * 1024];
         System.arraycopy(JPEG, 0, huge, 0, JPEG.length);
 
-        ApiClient.Reply reply = file(amira, claimFields(ownPolicyId(amira)),
+        ApiClient.Reply reply = file(amira, claimFields(ownPolicy(amira)),
                 ApiClient.Part.file("huge.jpg", "image/jpeg", huge));
 
         assertThat(reply.status()).isEqualTo(413);
@@ -113,7 +113,7 @@ class FileClaimIT extends ClaimTestSupport {
         ApiClient amira = signedIn("amira");
         ApiClient.Part photo = ApiClient.Part.file("leak.jpg", "image/jpeg", JPEG);
 
-        ApiClient.Reply reply = file(amira, claimFields(ownPolicyId(amira)),
+        ApiClient.Reply reply = file(amira, claimFields(ownPolicy(amira)),
                 photo, photo, photo, photo, photo, photo);
 
         assertThat(reply.status()).isEqualTo(400);
@@ -126,7 +126,7 @@ class FileClaimIT extends ClaimTestSupport {
         long claimsBefore = claimCount();
         long filesBefore = storedFileCount();
 
-        ApiClient.Reply reply = file(amira, claimFields(ownPolicyId(amira)),
+        ApiClient.Reply reply = file(amira, claimFields(ownPolicy(amira)),
                 ApiClient.Part.file("leak.jpg", "image/jpeg", JPEG),
                 ApiClient.Part.file("virus.pdf", "application/pdf", "MZ executable".getBytes()));
 
