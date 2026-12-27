@@ -4,9 +4,10 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.testcontainers.kafka.KafkaContainer;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
-/** Runs the whole service on a random port against a real PostgreSQL in a container. */
+/** Runs the whole service on a random port against a real PostgreSQL and Kafka in containers. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 public abstract class IntegrationTest {
 
@@ -15,8 +16,11 @@ public abstract class IntegrationTest {
     // Started once and shared by every test class; Testcontainers removes it when the JVM exits.
     private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17-alpine");
 
+    protected static final KafkaContainer KAFKA = new KafkaContainer("apache/kafka:4.3.2");
+
     static {
         POSTGRES.start();
+        KAFKA.start();
     }
 
     @DynamicPropertySource
@@ -24,6 +28,7 @@ public abstract class IntegrationTest {
         registry.add("spring.datasource.url", POSTGRES::getJdbcUrl);
         registry.add("spring.datasource.username", POSTGRES::getUsername);
         registry.add("spring.datasource.password", POSTGRES::getPassword);
+        registry.add("spring.kafka.bootstrap-servers", KAFKA::getBootstrapServers);
         registry.add("app.demo-password", () -> PASSWORD);
         registry.add("app.upload-dir", () -> "target/test-uploads");
     }
