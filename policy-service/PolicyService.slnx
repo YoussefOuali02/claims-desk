@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="src/PolicyService/PolicyService.csproj" />
+  <Project Path="tests/PolicyService.Tests/PolicyService.Tests.csproj" />
+</Solution>

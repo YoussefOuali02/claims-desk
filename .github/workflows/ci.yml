@@ -49,6 +49,17 @@ jobs:
       - run: pytest
         working-directory: ai-service
 
+  policy-service:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: policy-service/global.json
+      # From inside the folder, so that its global.json is the one found.
+      - run: dotnet test
+        working-directory: policy-service
+
   end-to-end:
     runs-on: ubuntu-latest
     needs: [service, web, ai-service]
