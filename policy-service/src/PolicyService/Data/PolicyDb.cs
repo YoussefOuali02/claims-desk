@@ -10,6 +10,8 @@ public class PolicyDb(DbContextOptions<PolicyDb> options) : DbContext(options)
 
     public DbSet<Policy> Policies => Set<Policy>();
 
+    public DbSet<PayoutRecord> Payouts => Set<PayoutRecord>();
+
     public static void Configure(DbContextOptionsBuilder options, string connectionString) =>
         // The migration history goes in our schema too: the service's login may not write anywhere else.
         options.UseNpgsql(connectionString, npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", Schema));
@@ -29,6 +31,19 @@ public class PolicyDb(DbContextOptions<PolicyDb> options) : DbContext(options)
             policy.Property(p => p.Excess).HasColumnName("excess").HasPrecision(12, 2);
             policy.Property(p => p.CoverLimit).HasColumnName("cover_limit").HasPrecision(12, 2);
             policy.HasIndex(p => p.Holder);
+        });
+        model.Entity<PayoutRecord>(payout =>
+        {
+            payout.ToTable("payout");
+            // The claim is the key: a second approval of it cannot make a second row.
+            payout.HasKey(p => p.ClaimId);
+            payout.Property(p => p.ClaimId).HasColumnName("claim_id").ValueGeneratedNever();
+            payout.Property(p => p.PolicyNumber).HasColumnName("policy_number");
+            payout.Property(p => p.ApprovedAmount).HasColumnName("approved_amount").HasPrecision(12, 2);
+            payout.Property(p => p.Excess).HasColumnName("excess").HasPrecision(12, 2);
+            payout.Property(p => p.CoverLimit).HasColumnName("cover_limit").HasPrecision(12, 2);
+            payout.Property(p => p.Amount).HasColumnName("amount").HasPrecision(12, 2);
+            payout.Property(p => p.RecordedAt).HasColumnName("recorded_at");
         });
     }
 }

@@ -16,7 +16,7 @@ partial class PolicyDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261227200128_CreatePolicies";
+    public override string LastMigrationId => "20261227200331_AddPayouts";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -27,6 +27,46 @@ partial class PolicyDbModelSnapshot : ModelSnapshot
             .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+        modelBuilder.Entity("PolicyService.Data.PayoutRecord", b =>
+            {
+                b.Property<long>("ClaimId")
+                    .HasColumnType("bigint")
+                    .HasColumnName("claim_id");
+
+                b.Property<decimal>("Amount")
+                    .HasPrecision(12, 2)
+                    .HasColumnType("numeric(12,2)")
+                    .HasColumnName("amount");
+
+                b.Property<decimal>("ApprovedAmount")
+                    .HasPrecision(12, 2)
+                    .HasColumnType("numeric(12,2)")
+                    .HasColumnName("approved_amount");
+
+                b.Property<decimal>("CoverLimit")
+                    .HasPrecision(12, 2)
+                    .HasColumnType("numeric(12,2)")
+                    .HasColumnName("cover_limit");
+
+                b.Property<decimal>("Excess")
+                    .HasPrecision(12, 2)
+                    .HasColumnType("numeric(12,2)")
+                    .HasColumnName("excess");
+
+                b.Property<string>("PolicyNumber")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("policy_number");
+
+                b.Property<DateTime>("RecordedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("recorded_at");
+
+                b.HasKey("ClaimId");
+
+                b.ToTable("payout", "policies");
+            });
 
         modelBuilder.Entity("PolicyService.Domain.Policy", b =>
             {
