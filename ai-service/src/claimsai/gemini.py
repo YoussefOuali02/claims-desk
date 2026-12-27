@@ -6,8 +6,8 @@ import httpx2
 from google import genai
 from google.genai import errors, types
 
-from claimsai.model_reader import DECLINED, UNUSABLE, Attachment, ModelReader
-from claimsai.reader import PermanentError, TransientError
+from claimsai.model_reader import DECLINED, UNUSABLE, Attachment, ModelReader, refused_with
+from claimsai.reader import PermanentError, Refused, TransientError
 
 log = logging.getLogger(__name__)
 
@@ -54,15 +54,16 @@ class GeminiReader(ModelReader):
                 log.error("The model service rejected the API key: %s", error)
                 raise PermanentError("The API key was not accepted.") from error
             log.error("The model service refused a request: %s", error)
-            raise PermanentError(f"The model service refused the request (error {error.code}).") from error
+            reason = refused_with(error.code, error.message)
+            raise (Refused if error.code in (400, 413) else PermanentError)(reason) from error
         except httpx2.TransportError as error:
             raise TransientError(str(error)) from error
 
         if response.prompt_feedback and response.prompt_feedback.block_reason:
-            raise PermanentError(DECLINED)
+            raise Refused(DECLINED)
         finish = response.candidates[0].finish_reason if response.candidates else None
         if finish in _DECLINES:
-            raise PermanentError(DECLINED)
+            raise Refused(DECLINED)
         if finish != types.FinishReason.STOP or not response.text:
             raise PermanentError(UNUSABLE)
         return response.text, response.model_version or self.model

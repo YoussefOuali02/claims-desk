@@ -18,6 +18,10 @@ class PermanentError(Exception):
         self.reason = reason
 
 
+class Refused(PermanentError):
+    """The model service would not take this one request. Another file of the same claim may still be read."""
+
+
 class Judgement(BaseModel):
     verdict: Verdict
     clause_number: str

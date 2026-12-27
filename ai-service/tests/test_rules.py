@@ -1,6 +1,6 @@
 import pytest
 
-from claimsai.rules import flags
+from claimsai.rules import conflict, flags
 from factories import photo, quote, request
 
 
@@ -37,7 +37,7 @@ def test_a_quote_in_another_currency_is_flagged_and_not_added_up():
     found = flags(request(claimedAmount="900.00"),
                   [photo(), quote("500.00"), quote("400.00", file_id=3, currency="GBP")])
 
-    assert codes(found) == ["QUOTE_NOT_EUR", "AMOUNT_ABOVE_QUOTES"]
+    assert codes(found) == ["QUOTE_NOT_EUR"]  # what the claim is above the quotes by is not known
     assert found[0].file_id == 3
     assert "GBP" in found[0].detail
 
@@ -87,3 +87,22 @@ def test_an_unreadable_file_is_named():
 
     assert codes(found) == ["FILE_UNREADABLE"]
     assert found[0].file_id == 5
+
+
+@pytest.mark.parametrize("currency", ["€", "euro", "Euros", " eur "])
+def test_the_euro_is_known_however_it_is_written(currency):
+    written = quote("400.00", currency=currency)
+
+    assert written.currency == "EUR"
+    assert flags(request(), [photo(), written]) == []
+
+
+@pytest.mark.parametrize("verdict, clause, conflicts", [
+    ("APPROVE", "3.1", True), ("APPROVE", "2.1", False), ("REJECT", "2.1", True), ("REJECT", "3.2", False),
+    ("REJECT", "4.1", False), ("ASK_FOR_MORE", "3.1", False)])
+def test_a_verdict_that_its_own_clause_contradicts_is_named(verdict, clause, conflicts):
+    found = conflict(verdict, clause)
+
+    assert (found is not None) == conflicts
+    if found:
+        assert found.code == "VERDICT_CLAUSE_CONFLICT" and clause in found.detail

@@ -99,3 +99,25 @@ def test_a_photo_taken_sideways_is_turned_upright():
     Image.new("RGB", (4000, 3000), "white").save(out, "JPEG", exif=exif)
 
     assert Image.open(io.BytesIO(prepare.image(out.getvalue()))).size == (1176, 1568)
+
+
+def locked(pages: int, password: str, algorithm: str) -> bytes:
+    """A PDF that may not be copied or changed. With an empty password, anyone can open it."""
+    writer = PdfWriter()
+    for _ in range(pages):
+        writer.add_blank_page(width=200, height=200)
+    writer.encrypt(password, owner_password="owner-only", algorithm=algorithm)
+    out = io.BytesIO()
+    writer.write(out)
+    return out.getvalue()
+
+
+@pytest.mark.parametrize("algorithm", ["RC4-128", "AES-256"])
+@pytest.mark.parametrize("pages, sent", [(2, 2), (14, 10)])
+def test_a_copy_protected_pdf_that_opens_without_a_password_is_read(algorithm, pages, sent):
+    data, read, total = prepare.pdf(locked(pages, "", algorithm))
+
+    assert (read, total) == (sent, pages)
+    document = PdfReader(io.BytesIO(data))
+    assert not document.is_encrypted  # the model service takes no locked file
+    assert len(document.pages) == sent

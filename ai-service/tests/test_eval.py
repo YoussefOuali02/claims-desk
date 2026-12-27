@@ -1,6 +1,9 @@
 import asyncio
+from types import SimpleNamespace
 
-from claimsai.eval import CLAIMS, load, main, run
+import pytest
+
+from claimsai.eval import CLAIMS, cost_of, load, main, run
 from claimsai.fake import FakeReader
 
 
@@ -35,3 +38,26 @@ def test_the_stand_in_can_be_scored_for_free(tmp_path, capsys):
 
     assert "| Verdict |" in capsys.readouterr().out
     assert len(list(tmp_path.glob("*-fake-held-out.*"))) == 2
+
+
+def tokens(input_tokens, output_tokens, **more):
+    return SimpleNamespace(input_tokens=input_tokens, output_tokens=output_tokens, **more)
+
+
+def test_the_cost_of_a_call_is_priced_from_its_tokens():
+    assert cost_of("claude-opus-5-6", tokens(1_000_000, 100_000, iterations=None)) == pytest.approx(4 + 2)
+
+
+def test_the_cost_counts_a_declined_attempt_at_its_own_models_price():
+    usage = tokens(1_000_000, 100_000, iterations=[
+        tokens(1_000_000, 0, model="claude-opus-5-6"),
+        tokens(1_000_000, 100_000, model="claude-opus-4-8")])
+
+    assert cost_of("claude-opus-4-8", usage) == pytest.approx(4 + 5 + 2.5)
+
+
+def test_the_cost_is_not_known_when_any_attempt_has_no_price():
+    usage = tokens(10, 10, iterations=[tokens(10, 0, model="claude-nothing"),
+                                       tokens(10, 10, model="claude-opus-4-8")])
+
+    assert cost_of("claude-opus-4-8", usage) is None

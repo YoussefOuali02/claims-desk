@@ -42,6 +42,12 @@ class JudgeAnswer(BaseModel):
     damage_type: DamageType
 
 
+def refused_with(status: int, message: str | None) -> str:
+    """What the handler is shown when the model service turns a request down, with its own explanation."""
+    why = f": {message[:200].rstrip('. ')}" if message else ""
+    return f"The model service refused the request (error {status}){why}."
+
+
 @dataclass
 class Attachment:
     media_type: str

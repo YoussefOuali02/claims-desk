@@ -7,7 +7,7 @@ import psycopg
 
 from claimsai import policy, rules
 from claimsai.contract import Clause, FileFacts, ReadingCompleted, ReadingRequest, ReadingResult
-from claimsai.reader import PermanentError, Reader, TransientError
+from claimsai.reader import PermanentError, Reader, Refused, TransientError
 
 log = logging.getLogger(__name__)
 
@@ -68,6 +68,9 @@ class Pipeline:
         wording = policy.clauses().get(judgement.clause_number)
         if wording is None:
             raise PermanentError("The model named a clause that is not in the policy. Try Read again.")
+        conflict = rules.conflict(judgement.verdict, judgement.clause_number)
+        if conflict:
+            found = [*found, conflict]
         return ReadingResult(verdict=judgement.verdict, reason=judgement.reason, ask=judgement.ask,
                              clause=Clause(number=judgement.clause_number, text=wording),
                              damage_type=judgement.damage_type, model=judgement.model or self.reader.model, files=files, flags=found)
@@ -76,7 +79,14 @@ class Pipeline:
         facts = await self.store.file_facts(ref.id, self.reader.name)
         if facts is None:
             data = await self.files.download(claim_id, ref.id)
-            read = await self.reader.read_file(ref.name, ref.content_type, data)
+            try:
+                read = await self.reader.read_file(ref.name, ref.content_type, data)
+            except Refused as error:
+                # One file the model will not take must not cost the reading of the others. Not saved,
+                # so that Read again tries it afresh.
+                log.warning("Claim %s, file %s: %s", claim_id, ref.id, error.reason)
+                return FileFacts(file_id=ref.id, kind="UNREADABLE",
+                                 summary="The model service would not read this file. Look at it yourself.")
             facts = read.model_copy(update={"file_id": ref.id})
             await self.store.save_file_facts(ref.id, self.reader.name, facts)
         return facts

@@ -48,7 +48,9 @@ def score(outcomes: list[Outcome]) -> dict:
                     mismatches.append(f"{outcome.case}: {name} {field} {got}, expected {value}")
 
         if result:
-            found = Counter(flag["code"] for flag in result["flags"])
+            # A warning about the suggestion itself is not a mismatch in the claim: the verdict and the
+            # clause are scored on their own.
+            found = Counter(flag["code"] for flag in result["flags"] if flag["code"] != "VERDICT_CLAUSE_CONFLICT")
             caught += sum((wanted & found).values())
             false_alarms += sum((found - wanted).values())
             mismatches += [f"{outcome.case}: missed flag {code}" for code in (wanted - found).elements()]
