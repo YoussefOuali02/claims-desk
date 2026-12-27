@@ -37,11 +37,34 @@ class ClaimReading {
         this.requestedAt = Instant.now();
     }
 
+    /** Takes the first answer only: the same message can arrive twice. */
+    void complete(Status outcome, String reason, String resultJson) {
+        if (status != Status.WAITING) {
+            return;
+        }
+        status = outcome;
+        failure = reason;
+        result = resultJson;
+        completedAt = Instant.now();
+    }
+
     int getReading() {
         return reading;
     }
 
     Status getStatus() {
         return status;
+    }
+
+    String getFailure() {
+        return failure;
+    }
+
+    String getResult() {
+        return result;
+    }
+
+    Instant getRequestedAt() {
+        return requestedAt;
     }
 }

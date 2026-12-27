@@ -34,6 +34,7 @@ public class ReadingRequests {
     /** Must join the caller's transaction, so the request exists exactly when the change to the claim does. */
     @Transactional(propagation = Propagation.MANDATORY)
     public void request(Claim claim) {
+        readings.lockClaim(claim.getId());
         int number = readings.findFirstByClaimIdOrderByReadingDesc(claim.getId())
                 .map(latest -> latest.getReading() + 1)
                 .orElse(1);

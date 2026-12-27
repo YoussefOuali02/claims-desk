@@ -12,6 +12,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 public abstract class IntegrationTest {
 
     protected static final String PASSWORD = "test-only-password";
+    protected static final String SERVICE_TOKEN = "test-only-service-token";
 
     // Started once and shared by every test class; Testcontainers removes it when the JVM exits.
     private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17-alpine");
@@ -30,6 +31,7 @@ public abstract class IntegrationTest {
         registry.add("spring.datasource.password", POSTGRES::getPassword);
         registry.add("spring.kafka.bootstrap-servers", KAFKA::getBootstrapServers);
         registry.add("app.demo-password", () -> PASSWORD);
+        registry.add("app.service-token", () -> SERVICE_TOKEN);
         registry.add("app.upload-dir", () -> "target/test-uploads");
     }
 
