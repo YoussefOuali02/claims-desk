@@ -90,3 +90,20 @@ test('the handler asks for more and the customer answers', async ({ page }) => {
   await expect(page.locator('header.title')).toContainText('In review');
   await expect(page.getByText(answer)).toBeVisible();
 });
+
+test('the handler sees a reading of a new claim', async ({ page }) => {
+  // The stand-in reader needs no API key. Start the stack with AI_MODE=fake to run this.
+  test.skip(process.env['AI_MODE'] !== 'fake', 'needs the stack started with AI_MODE=fake');
+  const reference = await fileClaim(page);
+  await signOut(page);
+
+  await takeIntoReview(page, reference);
+  const panel = page.locator('app-reading');
+  await expect(panel).toContainText('Sample reading, no AI', { timeout: 30_000 });
+  await expect(panel).toContainText('Suggests: Ask for more');
+  await expect(panel).toContainText('No repair quote for a claim above €500');
+  await expect(panel).toContainText('leak.png');
+
+  await panel.getByRole('button', { name: 'Read again' }).click();
+  await expect(panel).toContainText('Suggests: Ask for more', { timeout: 30_000 });
+});

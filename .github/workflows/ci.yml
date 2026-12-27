@@ -37,9 +37,24 @@ jobs:
       - run: npm run build
         working-directory: web
 
+  ai-service:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install -e '.[dev]'
+        working-directory: ai-service
+      - run: pytest
+        working-directory: ai-service
+
   end-to-end:
     runs-on: ubuntu-latest
-    needs: [service, web]
+    needs: [service, web, ai-service]
+    env:
+      # The stand-in reader: the whole path runs with no API key and no cost.
+      AI_MODE: fake
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
