@@ -24,6 +24,8 @@ class Judgement(BaseModel):
     reason: str
     ask: str | None
     damage_type: DamageType
+    model: str | None = None
+    """The model that answered, which a fallback can make different from the one asked."""
 
 
 class Reader(Protocol):
