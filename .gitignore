@@ -1,0 +1,6 @@
+docs/superpowers/
+.superpowers/
+.env
+node_modules/
+target/
+dist/
