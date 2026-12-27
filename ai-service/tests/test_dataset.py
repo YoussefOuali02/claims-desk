@@ -5,6 +5,7 @@ from collections import Counter
 from pathlib import Path
 
 import pytest
+from pypdf import PdfReader
 
 from claimsai import policy, rules
 from claimsai.contract import FileFacts
@@ -36,8 +37,12 @@ def test_the_expected_flags_follow_from_the_expected_facts(case):
     assert set(case.expected["files"]) == {path.name for path in case.files}
     assert all(path.is_file() for path in case.files)
     assert case.expected["clause"] in policy.clauses()
-    facts = [FileFacts.model_validate(case.expected["files"][path.name] | {"fileId": number})
-             for number, path in enumerate(case.files, start=1)]
+    facts = []
+    for number, path in enumerate(case.files, start=1):
+        expected = case.expected["files"][path.name]
+        # A damage type is left out where two answers would be right. The photo still shows damage.
+        unsaid = {"damageType": "OTHER"} if expected["kind"] == "DAMAGE_PHOTO" else {}
+        facts.append(FileFacts.model_validate(unsaid | expected | {"fileId": number}))
 
     found = rules.flags(case.request({path: number for number, path in enumerate(case.files, start=1)}), facts)
 
@@ -59,3 +64,14 @@ def test_the_held_out_claims_use_no_photo_that_the_prompts_are_tuned_on():
                 for name in data["files"] if name.startswith("../../photos/")}
 
     assert photos("tune") & photos("held-out") == set()
+
+
+@pytest.mark.parametrize("case", [case for case in CASES
+                                  if sum(path.suffix == ".pdf" for path in case.files) > 1],
+                         ids=lambda case: case.name)
+def test_two_quotes_on_one_claim_are_plainly_for_two_jobs(case):
+    # With the same firm, number and work they read as two versions of one quote, and then they do not add up.
+    quotes = [PdfReader(path).pages[0].extract_text().splitlines() for path in case.files if path.suffix == ".pdf"]
+
+    for line, name in [(0, "firm"), (2, "quote number"), (4, "work")]:
+        assert len({quote[line] for quote in quotes}) == len(quotes), name

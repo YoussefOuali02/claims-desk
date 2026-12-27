@@ -20,7 +20,7 @@ from reportlab.pdfgen import canvas
 EVAL = Path(__file__).parent
 
 
-def quote(path: Path, facts: dict, work: str, note: str | None, number: int) -> None:
+def quote(path: Path, facts: dict, work: str, note: str | None, number: int, firm: str = "Sample Repairs Ltd") -> None:
     total, currency = facts["quoteTotal"], facts["currency"]
     money = f"€{total:,.2f}" if currency == "EUR" else f"{currency} {total:,.2f}"
     day = date.fromisoformat(facts["quoteDate"])
@@ -28,7 +28,7 @@ def quote(path: Path, facts: dict, work: str, note: str | None, number: int) -> 
 
     page = canvas.Canvas(str(path), pagesize=A4, invariant=1)  # invariant: the same input gives the same bytes
     page.setFont("Helvetica-Bold", 18)
-    page.drawString(70, 780, "Sample Repairs Ltd")
+    page.drawString(70, 780, firm)
     page.setFont("Helvetica", 11)
     page.drawString(70, 762, "1 Example Road, Sample Town  -  made-up company, demonstration only")
     page.setFont("Helvetica-Bold", 14)
@@ -70,9 +70,13 @@ def main() -> None:
     for claim in sorted((EVAL / "claims").glob("*/claim.json")):
         data = json.loads(claim.read_text(encoding="utf-8"))
         number = int(claim.parent.name)
-        for name, facts in data["expected"]["files"].items():
-            if facts["kind"] == "REPAIR_QUOTE":
-                quote(claim.parent / name, facts, data["quoteWork"], data.get("quoteNote"), number)
+        quotes = [(name, facts) for name, facts in data["expected"]["files"].items()
+                  if facts["kind"] == "REPAIR_QUOTE"]
+        for index, (name, facts) in enumerate(quotes):
+            # A claim with several quotes says under "quotes" who wrote each one and for what work.
+            own = data.get("quotes", {}).get(name, {})
+            quote(claim.parent / name, facts, own.get("work", data.get("quoteWork")), data.get("quoteNote"),
+                  number + 100 * index, **({"firm": own["firm"]} if "firm" in own else {}))
         if "broken-photo.jpg" in data["expected"]["files"]:
             damaged(claim.parent / "broken-photo.jpg")
         if "dark-photo.jpg" in data["expected"]["files"]:

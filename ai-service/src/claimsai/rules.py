@@ -43,7 +43,7 @@ def flags(request: ReadingRequest, files: list[FileFacts]) -> list[Flag]:
         flag("AMOUNT_ABOVE_QUOTES", f"€{above:.2f} above the quotes")
     if not quotes and request.claimed_amount > QUOTE_NEEDED_ABOVE:
         flag("NO_QUOTE", f"No repair quote for a claim above €{QUOTE_NEEDED_ABOVE:.0f}")
-    if not any(file.kind == "DAMAGE_PHOTO" for file in files):
+    if not any(file.kind == "DAMAGE_PHOTO" and file.damage_type != "NONE" for file in files):
         flag("NO_DAMAGE_PHOTO", "No photo of the damage")
     days = (request.filed_on - request.incident_date).days
     if days > REPORT_WITHIN_DAYS:
