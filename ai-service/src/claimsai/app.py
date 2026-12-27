@@ -5,12 +5,10 @@ import logging
 import os
 from contextlib import asynccontextmanager
 
-from anthropic import AsyncAnthropic
-from fastapi import FastAPI
+from fastapi import FastAPI, Response
 
-from claimsai import gemini
+from claimsai import claude, gemini
 from claimsai.claims_client import ClaimsClient
-from claimsai.claude import ClaudeReader
 from claimsai.config import Settings
 from claimsai.consumer import ReadingConsumer
 from claimsai.fake import FakeReader
@@ -22,7 +20,7 @@ log = logging.getLogger(__name__)
 
 def reader_for(settings: Settings):
     if settings.mode == "claude":
-        return ClaudeReader(AsyncAnthropic(), settings.model)
+        return claude.ClaudeReader(claude.client(), settings.model)
     if settings.mode == "gemini":
         return gemini.GeminiReader(gemini.client(settings.gemini_key), settings.model)
     if settings.mode == "fake":
@@ -57,8 +55,11 @@ def create_app(settings: Settings) -> FastAPI:
     app = FastAPI(lifespan=lifespan)
 
     @app.get("/health")
-    def health():
-        return {"mode": settings.mode, "connected": consumer.connected}
+    async def health(response: Response):
+        connected = await consumer.healthy()
+        if not connected:
+            response.status_code = 503
+        return {"mode": settings.mode, "connected": connected}
 
     return app
 

@@ -4,7 +4,7 @@ from datetime import date
 from decimal import Decimal
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, PlainSerializer
+from pydantic import BaseModel, ConfigDict, Field, PlainSerializer, field_validator
 from pydantic.alias_generators import to_camel
 
 Verdict = Literal["APPROVE", "REJECT", "ASK_FOR_MORE"]
@@ -54,6 +54,13 @@ class FileFacts(Message):
     quote_date: date | None = None
     pages_read: int = 1
     pages_total: int = 1
+
+    @field_validator("currency")
+    @classmethod
+    def one_name_for_the_euro(cls, currency: str | None) -> str | None:
+        if currency is not None and currency.strip().upper() in ("€", "EUR", "EURO", "EUROS"):
+            return "EUR"
+        return currency
 
 
 class Flag(Message):

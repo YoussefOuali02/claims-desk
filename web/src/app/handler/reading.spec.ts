@@ -142,6 +142,23 @@ describe('ReadingPanel', () => {
     expect(text()).not.toContain('Sample reading');
   });
 
+  const WARNING = 'Approval is suggested, but the checks below are still open.';
+
+  it('warns when approval is suggested with checks still open', () => {
+    open(reading('DONE', { result: result({ verdict: 'APPROVE' }) }));
+
+    expect(text()).toContain(WARNING);
+  });
+
+  it.each([
+    ['approval with every check passed', result({ verdict: 'APPROVE', flags: [] })],
+    ['another suggestion with checks open', result({ verdict: 'ASK_FOR_MORE' })],
+  ])('has no such warning for %s', (_, read) => {
+    open(reading('DONE', { result: read }));
+
+    expect(text()).not.toContain(WARNING);
+  });
+
   it('shows the reason and offers to read again when the reading failed', () => {
     open(reading('FAILED', { failure: 'The model declined to read this claim.' }));
     expect(text()).toContain('The model declined to read this claim.');

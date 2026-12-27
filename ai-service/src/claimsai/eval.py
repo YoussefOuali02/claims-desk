@@ -13,10 +13,7 @@ from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 
-from anthropic import AsyncAnthropic
-
-from claimsai import gemini
-from claimsai.claude import ClaudeReader
+from claimsai import claude, gemini
 from claimsai.contract import ReadingRequest
 from claimsai.fake import FakeReader
 from claimsai.pipeline import Pipeline
@@ -122,13 +119,24 @@ def main(arguments: list[str] | None = None) -> int:
     return asyncio.run(_scored(cases, options))
 
 
+def cost_of(model: str, usage) -> float | None:
+    """Dollars for one call, or None if a price is not known. After a fallback the response lists every
+    attempt, declined ones too, each at its own model's price. Not every declined attempt is billed, so
+    the figure can be a little high, never low."""
+    total = 0.0
+    for attempt in getattr(usage, "iterations", None) or [usage]:
+        price = PRICES.get(getattr(attempt, "model", None) or model)
+        if price is None:
+            return None
+        total += (attempt.input_tokens * price[0] + attempt.output_tokens * price[1]) / 1_000_000
+    return total
+
+
 async def _scored(cases: list[Case], options) -> int:
     spent: list[float | None] = []
 
     def count(model, usage):
-        price = PRICES.get(model)
-        spent.append(None if price is None
-                     else (usage.input_tokens * price[0] + usage.output_tokens * price[1]) / 1_000_000)
+        spent.append(cost_of(model, usage))
 
     if options.model == "fake":
         reader = FakeReader()
@@ -150,9 +158,9 @@ async def _scored(cases: list[Case], options) -> int:
                 await client.aio.models.get(model=options.model)
                 reader = gemini.GeminiReader(client, options.model)
             else:
-                client = AsyncAnthropic()
+                client = claude.client()
                 await client.models.retrieve(options.model)
-                reader = ClaudeReader(client, options.model, on_usage=count)
+                reader = claude.ClaudeReader(client, options.model, on_usage=count)
         except Exception as error:
             print(f"Cannot use {options.model} with these credentials: {error}")
             return 1

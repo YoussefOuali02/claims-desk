@@ -43,14 +43,16 @@ def pdf(data: bytes) -> tuple[bytes, int, int]:
     """The PDF cut to its first ten pages, with how many are sent and how many it has."""
     try:
         document = PdfReader(io.BytesIO(data))
-        if document.is_encrypted:
+        # A PDF can forbid copying and still open for anyone. Only one that asks for a password stays shut.
+        locked = document.is_encrypted
+        if locked and not document.decrypt(""):
             raise Unreadable("the PDF is locked with a password")
         total = len(document.pages)
         if total == 0:
             raise Unreadable("the PDF has no pages")
-        if total <= PDF_PAGES:
+        if total <= PDF_PAGES and not locked:
             return data, total, total
-        first = PdfWriter()
+        first = PdfWriter()  # an open copy, of at most the first ten pages
         for page in document.pages[:PDF_PAGES]:
             first.add_page(page)
         out = io.BytesIO()
@@ -59,4 +61,4 @@ def pdf(data: bytes) -> tuple[bytes, int, int]:
         raise
     except Exception as error:  # a damaged PDF can fail in many ways
         raise Unreadable(str(error)) from error
-    return out.getvalue(), PDF_PAGES, total
+    return out.getvalue(), min(total, PDF_PAGES), total

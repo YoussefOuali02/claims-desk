@@ -80,6 +80,11 @@ const KINDS: Record<FileFacts['kind'], string> = {
               <p class="verdict">
                 Suggests: <strong>{{ verdicts[result.verdict] }}</strong>
               </p>
+              @if (result.verdict === 'APPROVE' && result.flags.length) {
+                <p class="open-checks">
+                  Approval is suggested, but the checks below are still open.
+                </p>
+              }
               <p>{{ result.reason }}</p>
               @if (result.ask) {
                 <p><strong>Ask for:</strong> {{ result.ask }}</p>
@@ -163,6 +168,10 @@ const KINDS: Record<FileFacts['kind'], string> = {
     }
     .flags {
       color: #8a4b00;
+    }
+    .open-checks {
+      color: #8a4b00;
+      font-weight: 600;
     }
     .source {
       color: var(--muted);

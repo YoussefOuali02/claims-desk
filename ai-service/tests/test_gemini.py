@@ -14,7 +14,7 @@ from reportlab.pdfgen import canvas
 
 from claimsai import gemini
 from claimsai.contract import Flag
-from claimsai.reader import PermanentError, TransientError
+from claimsai.reader import PermanentError, Refused, TransientError
 from factories import photo, quote, request
 
 MODEL = "gemini-3.8-flash"
@@ -262,3 +262,29 @@ def test_a_call_that_hangs_is_given_up(silent_server, monkeypatch):
 
     with pytest.raises(TransientError):
         asyncio.run(read_within_five_seconds())
+
+
+@pytest.mark.parametrize("error", [failure(400, "INVALID_ARGUMENT", "The document has no pages."),
+                                   failure(413, "INVALID_ARGUMENT", "Request too large")])
+def test_a_request_gemini_will_not_take_is_told_apart_and_says_why(error):
+    with pytest.raises(Refused) as refused:
+        read(Client(error=error))
+
+    assert f"error {error.code}" in refused.value.reason
+    assert error.message in refused.value.reason
+
+
+@pytest.mark.parametrize("answer", [{"finish": types.FinishReason.SAFETY},
+                                    {"blocked": types.BlockedReason.SAFETY, "finish": None}])
+def test_a_declined_request_is_told_apart(answer):
+    with pytest.raises(Refused):
+        read(Client(FILE_ANSWER, **answer))
+
+
+@pytest.mark.parametrize("error", [failure(400, "INVALID_ARGUMENT", "API key not valid. Please pass a valid key."),
+                                   failure(404, "NOT_FOUND", "models/nothing is not found")])
+def test_a_wrong_key_or_model_is_not_blamed_on_the_file(error):
+    with pytest.raises(PermanentError) as lasting:
+        read(Client(error=error))
+
+    assert not isinstance(lasting.value, Refused)

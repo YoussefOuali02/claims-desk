@@ -8,10 +8,19 @@ import anthropic
 from anthropic import transform_schema
 from pydantic import BaseModel
 
-from claimsai.model_reader import DECLINED, UNUSABLE, Attachment, ModelReader
-from claimsai.reader import PermanentError, TransientError
+from claimsai.model_reader import DECLINED, UNUSABLE, Attachment, ModelReader, refused_with
+from claimsai.reader import PermanentError, Refused, TransientError
 
 log = logging.getLogger(__name__)
+
+# One call reads one file or judges one claim. Left to itself the library waits ten minutes, and every
+# claim behind this one waits with it.
+TIMEOUT_SECONDS = 120
+
+
+def client() -> anthropic.AsyncAnthropic:
+    # One retry here; the pipeline tries a claim again as well.
+    return anthropic.AsyncAnthropic(timeout=TIMEOUT_SECONDS, max_retries=1)
 
 
 class ClaudeReader(ModelReader):
@@ -49,12 +58,16 @@ class ClaudeReader(ModelReader):
             raise PermanentError("The API key was not accepted.") from error
         except anthropic.APIStatusError as error:
             log.error("The model service refused a request: %s", error)
-            raise PermanentError(f"The model service refused the request (error {error.status_code}).") from error
+            # A request it cannot take, as opposed to a wrong model name and the like.
+            unfit = isinstance(error, (anthropic.BadRequestError, anthropic.ContentTooLargeError))
+            body = error.body if isinstance(error.body, dict) else {}
+            reason = refused_with(error.status_code, body.get("error", {}).get("message"))
+            raise (Refused if unfit else PermanentError)(reason) from error
 
         if self.on_usage:
             self.on_usage(response.model, response.usage)
         if response.stop_reason == "refusal":
-            raise PermanentError(DECLINED)
+            raise Refused(DECLINED)
         if response.stop_reason != "end_turn":
             raise PermanentError(UNUSABLE)
         return next(block.text for block in reversed(response.content) if block.type == "text"), response.model

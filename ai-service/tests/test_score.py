@@ -75,3 +75,9 @@ def test_the_table_gives_time_and_cost_per_claim():
 
     assert "30 s, 15.0 s per claim" in table
     assert "$0.50, $0.250 per claim" in table
+
+
+def test_a_warning_about_the_suggestion_is_not_a_false_alarm():
+    report = score([outcome("01", result(flags=("NO_QUOTE", "VERDICT_CLAUSE_CONFLICT")))])
+
+    assert report["flags"]["falseAlarms"] == 0

@@ -11,9 +11,10 @@ import httpx2
 import pytest
 from PIL import Image
 
+from claimsai import claude
 from claimsai.claude import ClaudeReader
 from claimsai.contract import Flag
-from claimsai.reader import PermanentError, TransientError
+from claimsai.reader import PermanentError, Refused, TransientError
 from factories import photo, quote, request
 
 FILE_ANSWER = {"kind": "REPAIR_QUOTE", "damage_type": "WATER", "summary": "A plumber's quote.",
@@ -174,3 +175,37 @@ def test_a_rejected_key_says_so():
 def test_any_other_refusal_of_the_request_is_lasting():
     with pytest.raises(PermanentError):
         read(Client(error=failure(anthropic.BadRequestError, 400)))
+
+
+def said(kind, status, message):
+    response = httpx2.Response(status, request=httpx2.Request("POST", "https://api.anthropic.com/v1/messages"))
+    return kind("failed", response=response, body={"type": "error", "error": {"message": message}})
+
+
+@pytest.mark.parametrize("error", [said(anthropic.BadRequestError, 400, "The PDF specified was not valid."),
+                                   said(anthropic.ContentTooLargeError, 413, "Request too large")])
+def test_a_request_the_service_will_not_take_is_told_apart_and_says_why(error):
+    with pytest.raises(Refused) as refused:
+        read(Client(error=error))
+
+    assert f"error {error.status_code}" in refused.value.reason
+    assert error.body["error"]["message"] in refused.value.reason
+
+
+def test_a_declined_request_is_told_apart():
+    with pytest.raises(Refused):
+        read(Client(FILE_ANSWER, stop_reason="refusal"))
+
+
+def test_an_unknown_model_is_not_blamed_on_the_file_and_says_why():
+    with pytest.raises(PermanentError, match="model: claude-nothing") as failure_:
+        read(Client(error=said(anthropic.NotFoundError, 404, "model: claude-nothing")))
+
+    assert not isinstance(failure_.value, Refused)
+
+
+def test_a_call_is_given_up_long_before_ten_minutes():
+    client = claude.client()
+
+    assert client.timeout == 120
+    assert client.max_retries == 1

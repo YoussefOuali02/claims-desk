@@ -26,6 +26,10 @@ class ReadingConsumer:
         self.retry_after = retry_after
         self.connected = False
 
+    async def healthy(self) -> bool:
+        """Connected, and Kafka still answers: the library says nothing while it tries to get it back."""
+        return self.connected and await _answers(self.bootstrap)
+
     async def run(self) -> None:
         """Runs until cancelled. After any trouble it starts again from the last request it crossed off."""
         while True:
@@ -57,3 +61,15 @@ class ReadingConsumer:
             return
         answer = await self.pipeline.answer(request)
         await producer.send_and_wait(COMPLETED, answer.encode(), key=str(request.claim_id).encode())
+
+
+async def _answers(bootstrap: str) -> bool:
+    for address in bootstrap.split(","):
+        host, _, port = address.strip().rpartition(":")
+        try:
+            _, writer = await asyncio.wait_for(asyncio.open_connection(host, int(port)), 2)
+        except (OSError, TimeoutError):
+            continue
+        writer.close()
+        return True
+    return False

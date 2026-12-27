@@ -11,7 +11,7 @@ from aiokafka import AIOKafkaConsumer, AIOKafkaProducer
 from claimsai.consumer import COMPLETED, DEAD_LETTERS, REQUESTED, ReadingConsumer
 from claimsai.fake import FakeReader
 from claimsai.pipeline import Pipeline
-from claimsai.reader import PermanentError, TransientError
+from claimsai.reader import PermanentError, Refused, TransientError
 from claimsai.store import Store
 from factories import request
 
@@ -254,5 +254,48 @@ def test_a_request_that_keeps_stopping_the_service_is_given_up(database):
         assert answer["status"] == "FAILED"
         assert "stopped" in answer["failure"]
         assert len(reader.read) == 3
+
+    asyncio.run(scenario())
+
+
+def test_a_file_the_model_will_not_take_does_not_fail_the_whole_claim(database):
+    async def scenario():
+        store = Store(database)
+        await store.prepare()
+        first = uuid.uuid4().int % 1_000_000_000
+        message = unique(files=[{"id": first, "name": "odd.pdf", "contentType": "application/pdf"},
+                                {"id": first + 1, "name": "leak.jpg", "contentType": "image/jpeg"}])
+        reader = CountingReader([Refused("The model service refused the request (error 400).")])
+        pipeline = Pipeline(reader, store, Files())
+
+        answer = json.loads(await pipeline.answer(message))
+
+        assert answer["status"] == "DONE"
+        odd, leak = answer["result"]["files"]
+        assert (odd["kind"], leak["fileId"]) == ("UNREADABLE", first + 1)
+        assert "would not read" in odd["summary"]
+        assert "FILE_UNREADABLE" in [flag["code"] for flag in answer["result"]["flags"]]
+
+        # A refusal is not remembered: asking again tries that file again.
+        again = message.model_copy(update={"request_id": str(uuid.uuid4()), "reading": 2})
+        await pipeline.answer(again)
+        assert reader.read == ["odd.pdf", "leak.jpg", "odd.pdf"]
+
+    asyncio.run(scenario())
+
+
+def test_a_suggestion_its_own_clause_contradicts_carries_a_warning(database):
+    class Contradicting(CountingReader):
+        async def judge(self, request, files, flags):
+            judgement = await super().judge(request, files, flags)
+            return judgement.model_copy(update={"verdict": "APPROVE", "clause_number": "3.1"})
+
+    async def scenario():
+        store = Store(database)
+        await store.prepare()
+
+        answer = json.loads(await Pipeline(Contradicting(), store, Files()).answer(unique()))
+
+        assert "VERDICT_CLAUSE_CONFLICT" in [flag["code"] for flag in answer["result"]["flags"]]
 
     asyncio.run(scenario())
