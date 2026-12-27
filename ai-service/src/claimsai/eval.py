@@ -15,6 +15,7 @@ from pathlib import Path
 
 from anthropic import AsyncAnthropic
 
+from claimsai import gemini
 from claimsai.claude import ClaudeReader
 from claimsai.contract import ReadingRequest
 from claimsai.fake import FakeReader
@@ -114,7 +115,7 @@ def main(arguments: list[str] | None = None) -> int:
     parser.add_argument("--split", choices=("tune", "held-out", "all"), default="tune")
     parser.add_argument("--model", default=os.environ.get("AI_MODEL") or "claude-opus-5-6",
                         help='a model id, or "fake" to try the harness for free')
-    parser.add_argument("--yes", action="store_true", help="agree to the paid calls")
+    parser.add_argument("--yes", action="store_true", help="agree to the calls to the model")
     parser.add_argument("--out", type=Path, default=EVAL / "results")
     options = parser.parse_args(arguments)
     cases = [case for case in load(CLAIMS) if options.split in ("all", case.split)]
@@ -132,22 +133,34 @@ async def _scored(cases: list[Case], options) -> int:
     if options.model == "fake":
         reader = FakeReader()
     else:
+        free_tier = options.model.startswith("gemini")
         if not options.yes:
             calls = len(_numbered(cases)) + len(cases)
-            print(f"This makes about {calls} paid calls to {options.model}. Run again with --yes to go ahead.")
+            kind = "calls (no charge on a free-tier key)" if free_tier else "paid calls"
+            print(f"This makes about {calls} {kind} to {options.model}. Run again with --yes to go ahead.")
             return 2
-        client = AsyncAnthropic()
+        key = os.environ.get("GEMINI_API_KEY", "")
+        if free_tier and not key:
+            print("Set GEMINI_API_KEY in your shell first.")
+            return 1
         try:
-            await client.models.retrieve(options.model)  # free: fails now if the key or the model is wrong
+            # Both look-ups are free, and fail now if the key or the model is wrong.
+            if free_tier:
+                client = gemini.client(key)
+                await client.aio.models.get(model=options.model)
+                reader = gemini.GeminiReader(client, options.model)
+            else:
+                client = AsyncAnthropic()
+                await client.models.retrieve(options.model)
+                reader = ClaudeReader(client, options.model, on_usage=count)
         except Exception as error:
             print(f"Cannot use {options.model} with these credentials: {error}")
             return 1
-        reader = ClaudeReader(client, options.model, on_usage=count)
 
     started = time.monotonic()
     outcomes = await run(cases, reader)
     report = score(outcomes)
-    cost = None if None in spent else sum(spent)
+    cost = None if None in spent or options.model.startswith("gemini") else sum(spent)
     table = markdown(report, model=options.model, split=options.split, day=date.today().isoformat(),
                      cost=cost, seconds=time.monotonic() - started)
 

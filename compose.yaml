@@ -85,6 +85,7 @@ services:
       CLAIMS_URL: http://claims-service:8080
       SERVICE_TOKEN: ${SERVICE_TOKEN:?Add the new lines of .env.example to your .env}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       AI_MODE: ${AI_MODE:-}
       AI_MODEL: ${AI_MODEL:-}
     depends_on:

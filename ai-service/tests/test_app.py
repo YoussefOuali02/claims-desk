@@ -19,3 +19,10 @@ def test_the_mode_decides_who_reads():
     assert reader("off") is None
     assert reader("fake").model == "fake"
     assert reader("claude").model == "claude-sonnet-5-6"
+
+
+def test_gemini_reads_when_it_is_the_key_given():
+    reader = reader_for(Settings.from_environment({"GEMINI_API_KEY": "key"}))
+
+    assert reader.model == "gemini-3.8-flash"
+    assert reader.name.startswith("gemini-3.8-flash/")
