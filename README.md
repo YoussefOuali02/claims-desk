@@ -5,7 +5,7 @@ A home insurance claims desk: a customer files a claim with photos and a repair 
 | Stage | What it adds | State |
 |---|---|---|
 | 1. File and decide | Angular app, Spring Boot service, PostgreSQL | Built |
-| 2. AI reading | Python service and Kafka: reads the evidence and suggests a decision, with its accuracy measured | Built, accuracy not yet measured |
+| 2. AI reading | Python service and Kafka: reads the evidence and suggests a decision, with its accuracy measured | Built, accuracy measured on Gemini |
 | 3. Policies and payouts | .NET service: cover limits and payout records | Planned |
 
 ![Handler reviewing a claim](docs/screenshots/review.png)
@@ -35,7 +35,21 @@ Restart with `docker compose up -d` after a change. With a key, the files and de
 
 ### How accurate is it?
 
-Not measured yet. There are [30 made-up claims with their expected answers](ai-service/eval/CLAIMS.md): 20 for improving the prompts and 10 held back, with photos of their own, for the score. The measurement covers verdicts, policy clauses, each fact read from the files, mismatches caught, false alarms, time and cost. The photos are [credited here](ai-service/eval/ATTRIBUTION.md).
+On the 10 held-back claims, `gemini-3.5-flash-lite` on the free tier, run once on 2026-12-27:
+
+| Measure | Result |
+|---|---|
+| Verdict | 10 of 10 |
+| Policy clause | 10 of 10 |
+| Facts read from the files (kind, damage type, total, currency, date) | 45 of 45 |
+| Mismatches caught | 5 of 5 |
+| False alarms | 0 |
+| Claims that could not be read | 0 |
+| Time per claim | 13.4 s |
+
+Read it for what it is. Ten claims is a small sample, one run of a model that can answer differently next time, and the claims are made up and clear-cut: real ones are messier. It shows that the reading works on this policy, not how it would do in an insurer's office. Claude has not been measured.
+
+There are [30 made-up claims with their expected answers](ai-service/eval/CLAIMS.md): 20 for improving the prompts and 10 held back, with photos of their own, for the score. The measurement covers verdicts, policy clauses, each fact read from the files, mismatches caught, false alarms, time and cost. The photos are [credited here](ai-service/eval/ATTRIBUTION.md).
 
 With the AI service's Python environment set up (see Tests) and `ANTHROPIC_API_KEY` set in your shell, run this while improving the prompts (about 50 paid calls):
 
