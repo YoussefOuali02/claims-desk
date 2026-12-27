@@ -119,7 +119,7 @@ SUBMITTED ── IN_REVIEW ──┬── APPROVED ── PAID
 - **Uploaded text is evidence, not instructions.** File names are not sent with the file, and the judging call sees extracted fields, not the files. This lowers the risk; it does not remove it.
 - **One place for the money rule.** The sum is [one function](policy-service/src/PolicyService/Domain/Payout.cs); the preview and the record both use it.
 - **Approved twice, paid once.** A claim can have only one payout row. An approval counts as handled only after the reply is on Kafka, so a stop at any point repeats the same answer.
-- **A bad message does not block the queue.** One that cannot be read goes to `claim.approved.dead`; a database or Kafka outage is retried until it ends.
+- **A bad message does not block the queue.** One that cannot be read or stored goes to `claim.approved.dead`; a database or Kafka outage is retried until it ends.
 - **The policy service can be down.** New claims are refused with "try again later" and nothing is half saved. Approving still works, and the payout follows.
 - **Session cookie, not tokens in the browser.** An HTTP-only session cookie with CSRF protection, on a single origin.
 
