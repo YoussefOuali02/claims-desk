@@ -1,5 +1,5 @@
 import { WritableSignal, effect } from '@angular/core';
-import { EMPTY, Observable, catchError, switchMap, timer } from 'rxjs';
+import { EMPTY, Observable, catchError, exhaustMap, timer } from 'rxjs';
 import { ClaimDetail } from '../core/models';
 
 const EVERY = 3000;
@@ -17,8 +17,9 @@ export function refreshWhileAwaitingPayout(
     if (current?.summary.status !== 'APPROVED' || !current.payout) {
       return;
     }
+    // While a slow check is still on its way, the next ticks are skipped rather than cancelling it.
     const checking = timer(EVERY, EVERY)
-      .pipe(switchMap(() => load().pipe(catchError(() => EMPTY))))
+      .pipe(exhaustMap(() => load().pipe(catchError(() => EMPTY))))
       .subscribe((latest) => claim.set(latest));
     onCleanup(() => checking.unsubscribe());
   });

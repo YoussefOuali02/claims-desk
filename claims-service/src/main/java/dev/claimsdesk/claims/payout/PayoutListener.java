@@ -1,5 +1,7 @@
 package dev.claimsdesk.claims.payout;
 
+import java.math.BigDecimal;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.kafka.annotation.KafkaListener;
@@ -20,6 +22,7 @@ class PayoutListener {
     private static final Logger log = LoggerFactory.getLogger(PayoutListener.class);
     /** Who the history says paid it. */
     private static final String ACTOR = "payouts";
+    private static final BigDecimal TOO_LARGE = new BigDecimal("10000000000");
 
     private final ClaimRepository claims;
     private final ClaimHistoryRepository histories;
@@ -35,14 +38,19 @@ class PayoutListener {
     @Transactional
     public void recorded(String payload) {
         PayoutRecorded message = json.readValue(payload, PayoutRecorded.class);
-        if (message.claimId() == null || message.excess() == null || message.coverLimit() == null
-                || message.amount() == null) {
-            throw new IllegalArgumentException("A payout needs a claim and its figures");
+        if (message.claimId() == null || !money(message.approvedAmount()) || !money(message.excess())
+                || !money(message.coverLimit()) || !money(message.amount())) {
+            // Skipped, not retried: the columns could never hold it, and every later payout would wait.
+            throw new IllegalArgumentException("A payout needs a claim and its figures, in euros and cents");
         }
         Claim claim = claims.findById(message.claimId()).orElse(null);
         if (claim == null) {
             log.warn("A payout arrived for a claim this service does not have: {}", message.claimId());
         } else if (claim.getStatus() == ClaimStatus.APPROVED) {
+            if (claim.getApprovedAmount().compareTo(message.approvedAmount()) != 0) {
+                log.warn("Claim {} was approved for {} but its payout says {}", message.claimId(),
+                        claim.getApprovedAmount(), message.approvedAmount());
+            }
             claim.paid(message.excess(), message.coverLimit(), message.amount());
             // No note: a claim's notes are what the customer and the handler said to each other.
             histories.save(new ClaimHistory(claim, null, ACTOR));
@@ -50,5 +58,11 @@ class PayoutListener {
             log.warn("A payout arrived for claim {}, which is {}", message.claimId(), claim.getStatus());
         }
         // Already paid: the same message again.
+    }
+
+    /** Whether a figure fits a money column: not negative, ten digits before the point, two after. */
+    private static boolean money(BigDecimal amount) {
+        return amount != null && amount.signum() >= 0 && amount.compareTo(TOO_LARGE) < 0
+                && amount.stripTrailingZeros().scale() <= 2;
     }
 }

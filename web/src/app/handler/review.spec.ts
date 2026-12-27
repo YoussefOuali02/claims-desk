@@ -217,6 +217,30 @@ describe('ReviewPage approving an amount', () => {
     http.expectOne('/api/claims/7/decision');
   });
 
+  it('tries again while the payout cannot be shown, until it can', async () => {
+    await settle(300);
+    quoteFor('850.5').flush('', { status: 503, statusText: 'Service Unavailable' });
+
+    await settle(5000);
+    quoteFor('850.5').flush(quote(700.5));
+    await settle();
+
+    expect(preview()).toContain('€700.50');
+    await settle(30_000);
+    http.expectNone((request) => request.url.includes('payout-quote'));
+  });
+
+  it('stops asking once the claim is decided', async () => {
+    await settle(300);
+    quoteFor('850.5').flush('', { status: 503, statusText: 'Service Unavailable' });
+    await approve();
+    http.expectOne('/api/claims/7/decision').flush(claim('APPROVED'));
+
+    await settle(30_000);
+
+    http.expectNone((request) => request.url.includes('payout-quote'));
+  });
+
   it('approves the amount in the box', async () => {
     await type('600');
     await approve();
@@ -235,5 +259,55 @@ describe('ReviewPage approving an amount', () => {
     expect(page.querySelector('[data-field="amount"] .error')?.textContent).toContain(
       'no more than the €850.50 claimed',
     );
+  });
+});
+
+describe('ReviewPage and claims that are not in review', () => {
+  let fixture: ComponentFixture<ReviewPage>;
+  let http: HttpTestingController;
+
+  async function settle(milliseconds = 0) {
+    await vi.advanceTimersByTimeAsync(milliseconds);
+    fixture.detectChanges();
+  }
+
+  async function open(status: ClaimStatus) {
+    vi.useFakeTimers();
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    });
+    fixture = TestBed.createComponent(ReviewPage);
+    http = TestBed.inject(HttpTestingController);
+    fixture.componentRef.setInput('id', '7');
+    fixture.detectChanges();
+    http.expectOne('/api/claims/7').flush(claim(status));
+    await settle(1000);
+  }
+
+  afterEach(() => vi.useRealTimers());
+
+  const quotes = () => http.match((request) => request.url.includes('payout-quote'));
+
+  it.each<ClaimStatus>(['SUBMITTED', 'NEEDS_INFO', 'REJECTED', 'PAID'])(
+    'asks for no payout when %s',
+    async (status) => {
+      await open(status);
+
+      expect(quotes()).toHaveLength(0);
+    },
+  );
+
+  it('asks once the review starts', async () => {
+    await open('SUBMITTED');
+    const page = fixture.nativeElement as HTMLElement;
+
+    Array.from(page.querySelectorAll('button'))
+      .find((button) => button.textContent!.trim() === 'Start review')!
+      .click();
+    http.expectOne('/api/claims/7/start-review').flush(claim('IN_REVIEW'));
+    await settle();
+    await settle(300);
+
+    expect(quotes()).toHaveLength(1);
   });
 });

@@ -13,6 +13,11 @@ import org.apache.kafka.clients.producer.ProducerRecord;
 import org.apache.kafka.common.serialization.StringSerializer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 
 import dev.claimsdesk.claims.ApiClient;
 import dev.claimsdesk.claims.ClaimTestSupport;
@@ -21,6 +26,7 @@ import dev.claimsdesk.claims.reading.Topic;
 import tools.jackson.databind.JsonNode;
 
 /** Approving a claim, and what comes back from the policy service about its payout. */
+@ExtendWith(OutputCaptureExtension.class)
 class PayoutIT extends ClaimTestSupport {
 
     @AfterEach
@@ -171,6 +177,33 @@ class PayoutIT extends ClaimTestSupport {
 
         paid(hana, next);
         assertThat(status(hana, undecided)).isEqualTo("IN_REVIEW");
+    }
+
+    // Retrying could never store these, and would hold up every payout behind them.
+    @ParameterizedTest
+    @ValueSource(strings = {"10000000000", "9999999999.999", "-1"})
+    void aPayoutWithAFigureThatCannotBeStoredIsSkipped(String amount) {
+        ApiClient hana = signedIn("hana");
+        long unstorable = approvedClaim(hana);
+        long next = approvedClaim(hana);
+
+        publish(unstorable, payout(unstorable, amount));
+        publish(next, payout(next, "450.00"));
+
+        paid(hana, next);
+        assertThat(status(hana, unstorable)).isEqualTo("APPROVED");
+    }
+
+    @Test
+    void anApprovedAmountThatDiffersIsLogged(CapturedOutput output) {
+        ApiClient hana = signedIn("hana");
+        long id = approvedClaim(hana);
+
+        publish(id, payout(id, "450.00").replace("\"approvedAmount\":600.00", "\"approvedAmount\":700.00"));
+
+        // What the policy service recorded is what is paid, so the claim is still marked paid.
+        paid(hana, id);
+        assertThat(output).contains("Claim " + id + " was approved for 600.00 but its payout says 700.00");
     }
 
     @Test

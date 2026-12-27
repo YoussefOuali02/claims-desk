@@ -15,7 +15,7 @@ public abstract class IntegrationTest {
     protected static final String SERVICE_TOKEN = "test-only-service-token";
 
     // Started once and shared by every test class; Testcontainers removes it when the JVM exits.
-    private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17-alpine");
+    protected static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17-alpine");
 
     protected static final KafkaContainer KAFKA = new KafkaContainer("apache/kafka:4.3.2");
 

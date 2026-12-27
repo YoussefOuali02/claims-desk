@@ -144,6 +144,20 @@ describe('ClaimDetailPage and the payout', () => {
     http.expectNone('/api/claims/7');
   });
 
+  it('waits for a slow check instead of starting another', async () => {
+    const { http, settle, facts } = await show(approved());
+
+    await settle(3000);
+    const slow = http.expectOne('/api/claims/7');
+    await settle(7000);
+    http.expectNone('/api/claims/7');
+    expect(slow.cancelled).toBe(false);
+
+    slow.flush(paid());
+    await settle();
+    expect(facts()).toContain('Amount paid: €450.00');
+  });
+
   it('shows no payout for a claim approved before amounts were recorded', async () => {
     const { page, http, settle } = await show(claim('APPROVED'));
 
