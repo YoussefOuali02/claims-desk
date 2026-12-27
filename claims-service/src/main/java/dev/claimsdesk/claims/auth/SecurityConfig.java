@@ -29,6 +29,8 @@ class SecurityConfig {
                         .requestMatchers("/api/auth/login", "/error").permitAll()
                         .requestMatchers("/api/policies").hasRole("CUSTOMER")
                         .requestMatchers(HttpMethod.POST, "/api/claims").hasRole("CUSTOMER")
+                        .requestMatchers(HttpMethod.POST, "/api/claims/*/start-review", "/api/claims/*/decision")
+                        .hasRole("HANDLER")
                         .anyRequest().authenticated())
                 // An API answers 401; it never redirects to a login page.
                 .exceptionHandling(errors -> errors

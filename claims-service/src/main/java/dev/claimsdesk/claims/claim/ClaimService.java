@@ -11,6 +11,7 @@ import dev.claimsdesk.claims.web.ApiException;
 import java.time.LocalDate;
 import java.util.List;
 import org.springframework.core.io.Resource;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -78,6 +79,32 @@ public class ClaimService {
         ClaimFile file = files.findByIdAndClaimId(fileId, claim.getId())
                 .orElseThrow(() -> ApiException.notFound("No such file"));
         return new Download(file.getName(), file.getContentType(), store.load(file.getStorageKey()));
+    }
+
+    public ClaimDetail startReview(AppUser handler, Long id) {
+        Claim claim = visibleTo(handler, id);
+        // Narrower than the state rules: a claim waiting for information returns only when the customer answers.
+        if (claim.getStatus() != ClaimStatus.SUBMITTED) {
+            throw new ApiException(HttpStatus.CONFLICT, "Only a submitted claim can be taken into review", null);
+        }
+        return record(claim, ClaimStatus.IN_REVIEW, null, handler);
+    }
+
+    public ClaimDetail decide(AppUser handler, Long id, Decision decision) {
+        Claim claim = visibleTo(handler, id);
+        String note = decision.note() == null || decision.note().isBlank() ? null : decision.note().strip();
+        if (note == null && decision.outcome() != Decision.Outcome.APPROVED) {
+            throw ApiException.badRequest("note", "Explain the decision to the customer");
+        }
+        return record(claim, decision.outcome().status(), note, handler);
+    }
+
+    private ClaimDetail record(Claim claim, ClaimStatus next, String note, AppUser by) {
+        claim.moveTo(next);
+        // Flush now: if another request changed the claim first, this fails before anything is answered.
+        claims.flush();
+        histories.save(new ClaimHistory(claim, note, by.username()));
+        return detail(claim);
     }
 
     /** The one access rule: the handler sees every claim, a customer only their own. */
