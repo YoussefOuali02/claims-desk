@@ -21,7 +21,7 @@ cp .env.example .env
 docker compose up --build
 ```
 
-Open <http://localhost:4200> and sign in as `amira` or `karim` (customers) or `hana` (claims handler). The password is `DEMO_PASSWORD` from your `.env`. If you have a `.env` from an earlier stage, add the new lines of `.env.example` to it.
+Open <http://localhost:4200> and sign in as `amira` or `karim` (customers) or `hana` (claims handler). The password is `DEMO_PASSWORD` from your `.env`; it is used when the demo accounts are first created, so changing it later has no effect on a database that already has them (`docker compose down -v` starts afresh and deletes all claims). If you have a `.env` from an earlier stage, add the new lines of `.env.example` to it.
 
 ### AI reading
 

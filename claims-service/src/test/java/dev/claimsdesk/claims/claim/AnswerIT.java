@@ -51,6 +51,20 @@ class AnswerIT extends ClaimTestSupport {
         assertThat(answer(amira, id, "Extra detail").status()).isEqualTo(409);
     }
 
+    /** A browser sends each line break as two characters; the box counts it as one. */
+    @Test
+    void anAnswerThatFitsTheBoxIsAcceptedWithItsLineBreaks() {
+        ApiClient amira = signedIn("amira");
+        long id = claimNeedingInfo(amira);
+        String typed = ("123456789\n").repeat(199) + "1234567890";
+        assertThat(typed).hasSize(2000);
+
+        ApiClient.Reply reply = answer(amira, id, typed.replace("\n", "\r\n"));
+
+        assertThat(reply.status()).isEqualTo(200);
+        assertThat(reply.json().get("history").get(3).get("note").asString()).isEqualTo(typed);
+    }
+
     @Test
     void emptyMessageIs400() {
         ApiClient amira = signedIn("amira");

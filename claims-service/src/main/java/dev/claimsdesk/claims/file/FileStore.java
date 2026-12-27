@@ -50,6 +50,7 @@ public class FileStore {
         try (InputStream content = file.getInputStream()) {
             Files.copy(content, directory.resolve(key));
         } catch (IOException e) {
+            delete(key); // whatever was written before the disk refused the rest
             throw new UncheckedIOException(e);
         }
         return new StoredFile(key, displayName(file.getOriginalFilename()), contentType, file.getSize());

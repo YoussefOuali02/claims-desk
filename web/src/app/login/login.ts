@@ -4,6 +4,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService, homeOf } from '../core/auth.service';
 import { problemOf } from '../core/problem';
+import { ClaimDraft } from '../customer/claim-draft';
 
 @Component({
   selector: 'app-login',
@@ -29,6 +30,7 @@ import { problemOf } from '../core/problem';
 export class LoginPage {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly drafts = inject(ClaimDraft);
   protected readonly form = inject(FormBuilder).nonNullable.group({
     username: ['', Validators.required],
     password: ['', Validators.required],
@@ -41,7 +43,11 @@ export class LoginPage {
     this.sending.set(true);
     this.failure.set('');
     this.auth.login(username, password).subscribe({
-      next: (user) => this.router.navigateByUrl(homeOf(user.role)),
+      // Back to a claim they were writing when they were signed out, if there is one.
+      next: (user) =>
+        this.router.navigateByUrl(
+          this.drafts.waitingFor(user.username) ? '/claims/new' : homeOf(user.role),
+        ),
       error: (error: HttpErrorResponse) => {
         this.failure.set(problemOf(error).detail);
         this.sending.set(false);
