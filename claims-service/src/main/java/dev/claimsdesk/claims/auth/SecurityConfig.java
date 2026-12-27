@@ -2,6 +2,7 @@ package dev.claimsdesk.claims.auth;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
@@ -26,6 +27,8 @@ class SecurityConfig {
                 .csrf(csrf -> csrf.spa())
                 .authorizeHttpRequests(requests -> requests
                         .requestMatchers("/api/auth/login", "/error").permitAll()
+                        .requestMatchers("/api/policies").hasRole("CUSTOMER")
+                        .requestMatchers(HttpMethod.POST, "/api/claims").hasRole("CUSTOMER")
                         .anyRequest().authenticated())
                 // An API answers 401; it never redirects to a login page.
                 .exceptionHandling(errors -> errors
