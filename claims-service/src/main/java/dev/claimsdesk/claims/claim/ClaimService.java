@@ -8,7 +8,7 @@ import dev.claimsdesk.claims.policy.Policy;
 import dev.claimsdesk.claims.policy.PolicyRepository;
 import dev.claimsdesk.claims.policy.PolicyView;
 import dev.claimsdesk.claims.web.ApiException;
-import java.time.LocalDate;
+import java.time.Clock;
 import java.util.List;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
@@ -42,7 +42,7 @@ public class ClaimService {
         Policy policy = policies.findById(request.policyId())
                 .filter(candidate -> candidate.getHolderId().equals(user.id()))
                 .orElseThrow(() -> ApiException.notFound("No such policy"));
-        if (request.incidentDate().isAfter(LocalDate.now())) {
+        if (IncidentDates.isFuture(request.incidentDate(), Clock.systemUTC())) {
             throw ApiException.badRequest("incidentDate", "The incident date cannot be in the future");
         }
         if (!policy.covers(request.incidentDate())) {

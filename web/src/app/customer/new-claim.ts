@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { rxResource } from '@angular/core/rxjs-interop';
 import {
   AbstractControl,
   FormBuilder,
@@ -11,6 +11,7 @@ import {
 import { Router, RouterLink } from '@angular/router';
 import { tap } from 'rxjs';
 import { ApiService } from '../core/api.service';
+import { FILE_LIMITS, overLimits } from '../core/files';
 import { Problem, problemOf } from '../core/problem';
 
 /** Today as the date input writes it, in the visitor's own time zone. */
@@ -34,7 +35,7 @@ type Field = 'policyId' | 'incidentDate' | 'description' | 'claimedAmount';
       <label data-field="policyId"
         >Policy
         <select formControlName="policyId">
-          @for (policy of policies(); track policy.id) {
+          @for (policy of policies.hasValue() ? policies.value() : []; track policy.id) {
             <option [ngValue]="policy.id">{{ policy.number }} · {{ policy.address }}</option>
           }
         </select>
@@ -80,11 +81,14 @@ type Field = 'policyId' | 'incidentDate' | 'description' | 'claimedAmount';
         }
       </label>
 
+      @if (policies.error()) {
+        <p class="error" role="alert">Your policies could not be loaded. Reload the page.</p>
+      }
       @if (failure() && !failure()!.field) {
         <p class="error" role="alert">{{ failure()!.detail }}</p>
       }
       <div class="actions">
-        <button type="submit" [disabled]="sending()">
+        <button type="submit" [disabled]="sending() || !!policies.error()">
           {{ sending() ? 'Sending…' : 'Send claim' }}
         </button>
         <a routerLink="/claims">Cancel</a>
@@ -103,12 +107,12 @@ export class NewClaimPage {
     claimedAmount: [null as number | null, [Validators.required, Validators.min(0.01)]],
   });
   // Most people have one policy, so it is chosen for them.
-  protected readonly policies = toSignal(
-    this.api
-      .policies()
-      .pipe(tap((list) => this.form.controls.policyId.setValue(list[0]?.id ?? null))),
-    { initialValue: [] },
-  );
+  protected readonly policies = rxResource({
+    stream: () =>
+      this.api
+        .policies()
+        .pipe(tap((list) => this.form.controls.policyId.setValue(list[0]?.id ?? null))),
+  });
   protected readonly sending = signal(false);
   protected readonly failure = signal<Problem | null>(null);
   private readonly submitted = signal(false);
@@ -116,6 +120,7 @@ export class NewClaimPage {
 
   protected choose(event: Event): void {
     this.files = Array.from((event.target as HTMLInputElement).files ?? []);
+    this.failure.set(overLimits(this.files) ? { detail: FILE_LIMITS, field: 'files' } : null);
   }
 
   protected errorFor(field: Field | 'files'): string | null {
@@ -137,8 +142,9 @@ export class NewClaimPage {
 
   protected submit(): void {
     this.submitted.set(true);
-    this.failure.set(null);
-    if (this.form.invalid || this.sending()) {
+    const tooBig = overLimits(this.files);
+    this.failure.set(tooBig ? { detail: FILE_LIMITS, field: 'files' } : null);
+    if (tooBig || this.form.invalid || this.sending()) {
       return;
     }
     const value = this.form.getRawValue();

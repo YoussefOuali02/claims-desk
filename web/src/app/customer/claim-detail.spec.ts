@@ -54,4 +54,22 @@ describe('ClaimDetailPage', () => {
     expect(page.textContent).toContain('CD-000007');
     expect(page.querySelector('[data-testid="answer-form"]')).toBeNull();
   });
+
+  it('refuses six attachments before uploading the answer', async () => {
+    const page = await open('NEEDS_INFO');
+    const message = page.querySelector('textarea')!;
+    message.value = 'Here are the photos.';
+    message.dispatchEvent(new Event('input'));
+    const input = page.querySelector<HTMLInputElement>('input[type="file"]')!;
+    Object.defineProperty(input, 'files', {
+      value: Array.from({ length: 6 }, (_, i) => new File([], `${i}.jpg`)),
+    });
+    input.dispatchEvent(new Event('change'));
+
+    page.querySelector('form')!.dispatchEvent(new Event('submit'));
+    TestBed.tick();
+
+    TestBed.inject(HttpTestingController).expectNone('/api/claims/7/answer');
+    expect(page.textContent).toContain('Attach at most 5 files of up to 10 MB each');
+  });
 });

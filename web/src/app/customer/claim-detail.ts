@@ -5,6 +5,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ApiService } from '../core/api.service';
 import { problemOf } from '../core/problem';
+import { FILE_LIMITS, overLimits } from '../core/files';
 import { ClaimView } from '../shared/claim-view';
 
 @Component({
@@ -65,6 +66,10 @@ export class ClaimDetailPage {
   }
 
   protected answer(): void {
+    if (overLimits(this.files)) {
+      this.failure.set(FILE_LIMITS);
+      return;
+    }
     this.sending.set(true);
     this.failure.set('');
     this.api.answer(this.id(), this.form.getRawValue().message, this.files).subscribe({

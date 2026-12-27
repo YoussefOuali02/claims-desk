@@ -1,6 +1,6 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { Component, inject } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { ApiService } from '../core/api.service';
 import { StatusBadge } from '../shared/status';
@@ -13,7 +13,7 @@ import { StatusBadge } from '../shared/status';
       <h1>Your claims</h1>
       <a class="button" routerLink="new">File a claim</a>
     </header>
-    @if (claims(); as list) {
+    @if (claims.hasValue()) {
       <table class="card">
         <thead>
           <tr>
@@ -24,7 +24,7 @@ import { StatusBadge } from '../shared/status';
           </tr>
         </thead>
         <tbody>
-          @for (claim of list; track claim.id) {
+          @for (claim of claims.value(); track claim.id) {
             <tr>
               <td>
                 <a [routerLink]="[claim.id]">{{ claim.reference }}</a>
@@ -40,11 +40,14 @@ import { StatusBadge } from '../shared/status';
           }
         </tbody>
       </table>
+    } @else if (claims.error()) {
+      <p class="error" role="alert">Your claims could not be loaded. Reload the page.</p>
     } @else {
       <p>Loading…</p>
     }
   `,
 })
 export class ClaimListPage {
-  protected readonly claims = toSignal(inject(ApiService).claims());
+  private readonly api = inject(ApiService);
+  protected readonly claims = rxResource({ stream: () => this.api.claims() });
 }

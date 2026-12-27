@@ -1,4 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { FILE_LIMITS } from './files';
 
 export interface Problem {
   detail: string;
@@ -8,7 +9,7 @@ export interface Problem {
 /** Reads the service's error body; falls back to a plain message when there is none. */
 export function problemOf(error: HttpErrorResponse): Problem {
   if (error.status === 413) {
-    return { detail: 'Each file must be 10 MB or smaller', field: 'files' };
+    return { detail: FILE_LIMITS, field: 'files' };
   }
   const body = error.error;
   return body?.detail

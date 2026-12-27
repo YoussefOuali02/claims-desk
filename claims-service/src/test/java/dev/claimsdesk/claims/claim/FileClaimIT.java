@@ -39,7 +39,7 @@ class FileClaimIT extends ClaimTestSupport {
 
     @Test
     void futureIncidentDateIs400() {
-        assertRejectedField("incidentDate", LocalDate.now().plusDays(1).toString(), "incidentDate");
+        assertRejectedField("incidentDate", LocalDate.now().plusDays(2).toString(), "incidentDate");
     }
 
     @Test
@@ -105,6 +105,7 @@ class FileClaimIT extends ClaimTestSupport {
                 ApiClient.Part.file("huge.jpg", "image/jpeg", huge));
 
         assertThat(reply.status()).isEqualTo(413);
+        assertThat(reply.json().get("detail").asString()).isEqualTo("Attach at most 5 files of up to 10 MB each");
     }
 
     @Test
