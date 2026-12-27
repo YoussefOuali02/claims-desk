@@ -28,7 +28,7 @@ class SecurityConfig {
                 .authorizeHttpRequests(requests -> requests
                         .requestMatchers("/api/auth/login", "/error").permitAll()
                         .requestMatchers("/api/policies").hasRole("CUSTOMER")
-                        .requestMatchers(HttpMethod.POST, "/api/claims").hasRole("CUSTOMER")
+                        .requestMatchers(HttpMethod.POST, "/api/claims", "/api/claims/*/answer").hasRole("CUSTOMER")
                         .requestMatchers(HttpMethod.POST, "/api/claims/*/start-review", "/api/claims/*/decision")
                         .hasRole("HANDLER")
                         .anyRequest().authenticated())

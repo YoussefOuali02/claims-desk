@@ -99,6 +99,19 @@ public class ClaimService {
         return record(claim, decision.outcome().status(), note, handler);
     }
 
+    public ClaimDetail answer(AppUser owner, Long id, String message, List<MultipartFile> uploads) {
+        Claim claim = visibleTo(owner, id);
+        if (claim.getStatus() != ClaimStatus.NEEDS_INFO) {
+            throw new ApiException(HttpStatus.CONFLICT, "This claim is not waiting for information", null);
+        }
+        if (message.isBlank() || message.length() > 2000) {
+            throw ApiException.badRequest("message", "Write a message of up to 2000 characters");
+        }
+        store.validate(uploads);
+        attach(claim, uploads);
+        return record(claim, ClaimStatus.IN_REVIEW, message.strip(), owner);
+    }
+
     private ClaimDetail record(Claim claim, ClaimStatus next, String note, AppUser by) {
         claim.moveTo(next);
         // Flush now: if another request changed the claim first, this fails before anything is answered.
