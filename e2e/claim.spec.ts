@@ -115,3 +115,25 @@ test('the handler sees a reading of a new claim', async ({ page }) => {
   await panel.getByRole('button', { name: 'Read again' }).click();
   await expect(panel).toContainText('Suggests: Ask for more', { timeout: 30_000 });
 });
+
+test('a session that runs out while a claim is being written loses nothing', async ({ page }) => {
+  await signIn(page, 'amira');
+  await page.getByRole('link', { name: 'File a claim' }).click();
+  const description = 'A window was broken by a branch during the storm.';
+  await page.getByLabel('What happened?').fill(description);
+  await page.getByLabel('Amount claimed').fill('120.50');
+  await page.getByLabel('When did it happen?').fill(new Date(Date.now() - 86_400_000).toISOString().slice(0, 10));
+  // As the server sees a session that has expired: the request arrives without one.
+  await page.context().clearCookies({ name: 'JSESSIONID' });
+  await page.getByRole('button', { name: 'Send claim' }).click();
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+
+  await page.getByLabel('Username').fill('amira');
+  await page.getByLabel('Password').fill(password);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+
+  await expect(page.getByRole('heading', { name: 'File a claim' })).toBeVisible();
+  await expect(page.getByText('You were signed out, so your claim was not sent.')).toBeVisible();
+  await expect(page.getByLabel('What happened?')).toHaveValue(description);
+  await expect(page.getByLabel('Amount claimed')).toHaveValue('120.5');
+});
