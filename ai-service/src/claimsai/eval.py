@@ -67,6 +67,9 @@ class _Memory:
     def __init__(self):
         self.facts = {}
 
+    async def start(self, request_id):
+        return 1
+
     async def result(self, request_id):
         return None
 

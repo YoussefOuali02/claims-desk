@@ -11,6 +11,8 @@ from claimsai.reader import PermanentError, Reader, TransientError
 
 log = logging.getLogger(__name__)
 
+MAX_STARTS = 3
+
 
 class Pipeline:
     def __init__(self, reader: Reader | None, store, files, attempts: int = 3, first_wait: float = 2.0,
@@ -38,6 +40,11 @@ class Pipeline:
 
         if self.reader is None:
             return completed("OFF")
+        # A file that makes the service die leaves no error to catch: the request just comes back after
+        # the restart. Without this it would be read, and stop the service, for ever.
+        if await self.store.start(request.request_id) > MAX_STARTS:
+            return completed("FAILED", failure="The service stopped every time it read these files. "
+                                               "Check them by hand.")
         for attempt in range(1, self.attempts + 1):
             try:
                 return completed("DONE", result=await self._read(request))
