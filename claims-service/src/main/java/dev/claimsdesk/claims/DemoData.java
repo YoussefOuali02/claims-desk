@@ -4,15 +4,17 @@ import dev.claimsdesk.claims.auth.Role;
 import dev.claimsdesk.claims.auth.UserAccount;
 import dev.claimsdesk.claims.auth.UserAccountRepository;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.ApplicationArguments;
-import org.springframework.boot.ApplicationRunner;
+import org.springframework.beans.factory.SmartInitializingSingleton;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Made-up users, created once on an empty database. The policy service has their policies. */
+/**
+ * Made-up users, created once on an empty database. The policy service has their policies.
+ * Created before the web server opens its port, which is all the health check looks for.
+ */
 @Component
-class DemoData implements ApplicationRunner {
+class DemoData implements SmartInitializingSingleton {
 
     private final UserAccountRepository accounts;
     private final PasswordEncoder encoder;
@@ -27,7 +29,7 @@ class DemoData implements ApplicationRunner {
 
     @Override
     @Transactional
-    public void run(ApplicationArguments args) {
+    public void afterSingletonsInstantiated() {
         if (accounts.count() > 0) {
             return;
         }

@@ -12,9 +12,11 @@ import {
 import { Router, RouterLink } from '@angular/router';
 import { tap } from 'rxjs';
 import { ApiService } from '../core/api.service';
+import { AuthService } from '../core/auth.service';
 import { FILE_LIMITS, overLimits } from '../core/files';
 import { Policy } from '../core/models';
 import { Problem, problemOf } from '../core/problem';
+import { ClaimDraft } from './claim-draft';
 
 /** Today as the date input writes it, in the visitor's own time zone. */
 function today(): string {
@@ -26,6 +28,13 @@ function notInFuture(control: AbstractControl<string>): ValidationErrors | null 
   return control.value > today() ? { future: true } : null;
 }
 
+function wholeCents(control: AbstractControl<number | null>): ValidationErrors | null {
+  const amount = control.value;
+  return amount !== null && amount > 0 && !/^\d+(\.\d{1,2})?$/.test(String(amount))
+    ? { cents: true }
+    : null;
+}
+
 type Field = 'policyNumber' | 'incidentDate' | 'description' | 'claimedAmount';
 
 @Component({
@@ -34,6 +43,14 @@ type Field = 'policyNumber' | 'incidentDate' | 'description' | 'claimedAmount';
   template: `
     <h1>File a claim</h1>
     <form class="card" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      @if (draft) {
+        <p role="status">
+          You were signed out, so your claim was not sent. What you typed is still here.
+          @if (draft.hadFiles) {
+            Choose your files again.
+          }
+        </p>
+      }
       <label data-field="policyNumber"
         >Policy
         <select formControlName="policyNumber">
@@ -108,24 +125,39 @@ type Field = 'policyNumber' | 'incidentDate' | 'description' | 'claimedAmount';
 export class NewClaimPage {
   private readonly api = inject(ApiService);
   private readonly router = inject(Router);
+  private readonly auth = inject(AuthService);
+  private readonly drafts = inject(ClaimDraft);
+  protected readonly draft = this.drafts.take(this.auth.user()?.username);
   protected readonly maxDate = today();
   protected readonly form = inject(FormBuilder).group({
     policyNumber: [null as string | null, Validators.required],
     incidentDate: ['', [Validators.required, notInFuture]],
     description: ['', [Validators.required, Validators.minLength(10), Validators.maxLength(2000)]],
-    claimedAmount: [null as number | null, [Validators.required, Validators.min(0.01)]],
+    claimedAmount: [null as number | null, [Validators.required, Validators.min(0.01), wholeCents]],
   });
   // Most people have one policy, so it is chosen for them.
   protected readonly policies = rxResource({
     stream: () =>
       this.api
         .policies()
-        .pipe(tap((list) => this.form.controls.policyNumber.setValue(list[0]?.number ?? null))),
+        .pipe(
+          tap((list) =>
+            this.form.controls.policyNumber.setValue(
+              this.draft?.values.policyNumber ?? list[0]?.number ?? null,
+            ),
+          ),
+        ),
   });
   protected readonly sending = signal(false);
   protected readonly failure = signal<Problem | null>(null);
   private readonly submitted = signal(false);
   private files: File[] = [];
+
+  constructor() {
+    if (this.draft) {
+      this.form.patchValue(this.draft.values);
+    }
+  }
 
   protected chosen(): Policy | undefined {
     const number = this.form.controls.policyNumber.value;
@@ -153,6 +185,7 @@ export class NewClaimPage {
     if (errors['minlength']) return 'Write at least 10 characters';
     if (errors['maxlength']) return 'Keep it under 2000 characters';
     if (errors['min']) return 'The amount must be more than zero';
+    if (errors['cents']) return 'Use at most two decimals, like 850.50';
     return 'This field is required';
   }
 
@@ -164,6 +197,8 @@ export class NewClaimPage {
       return;
     }
     const value = this.form.getRawValue();
+    // Read now: by the time a refusal for an expired session arrives, nobody is signed in.
+    const owner = this.auth.user()?.username;
     this.sending.set(true);
     this.api
       .fileClaim(
@@ -178,6 +213,9 @@ export class NewClaimPage {
       .subscribe({
         next: (claim) => this.router.navigate(['/claims', claim.summary.id]),
         error: (error: HttpErrorResponse) => {
+          if (error.status === 401 && owner) {
+            this.drafts.keep(owner, { values: value, hadFiles: this.files.length > 0 });
+          }
           this.failure.set(problemOf(error));
           this.sending.set(false);
         },

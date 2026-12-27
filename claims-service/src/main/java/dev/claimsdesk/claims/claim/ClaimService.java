@@ -127,12 +127,14 @@ public class ClaimService {
         if (claim.getStatus() != ClaimStatus.NEEDS_INFO) {
             throw new ApiException(HttpStatus.CONFLICT, "This claim is not waiting for information", null);
         }
-        if (message.isBlank() || message.length() > 2000) {
+        // A form sends each line break as two characters; count it as the one that was typed.
+        String typed = message.replace("\r\n", "\n");
+        if (typed.isBlank() || typed.length() > 2000) {
             throw ApiException.badRequest("message", "Write a message of up to 2000 characters");
         }
         store.validate(uploads);
         attach(claim, uploads);
-        ClaimDetail answered = record(claim, ClaimStatus.IN_REVIEW, message.strip(), owner);
+        ClaimDetail answered = record(claim, ClaimStatus.IN_REVIEW, typed.strip(), owner);
         readings.request(claim);
         return answered;
     }

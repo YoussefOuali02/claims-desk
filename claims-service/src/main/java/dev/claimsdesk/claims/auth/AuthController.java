@@ -4,8 +4,11 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.InternalAuthenticationServiceException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
@@ -22,6 +25,8 @@ import org.springframework.web.server.ResponseStatusException;
 @RestController
 @RequestMapping("/api/auth")
 class AuthController {
+
+    private static final Logger log = LoggerFactory.getLogger(AuthController.class);
 
     record Credentials(@NotBlank String username, @NotBlank String password) {
     }
@@ -44,6 +49,11 @@ class AuthController {
         try {
             authentication = authenticationManager.authenticate(UsernamePasswordAuthenticationToken
                     .unauthenticated(credentials.username(), credentials.password()));
+        } catch (InternalAuthenticationServiceException e) {
+            // The account could not even be looked up, so the password is not known to be wrong.
+            log.error("Sign-in could not look up an account", e);
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                    "Sign-in is not available right now. Try again in a moment.");
         } catch (AuthenticationException e) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Wrong username or password");
         }

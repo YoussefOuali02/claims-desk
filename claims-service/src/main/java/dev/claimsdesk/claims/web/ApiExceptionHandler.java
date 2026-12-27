@@ -14,7 +14,10 @@ import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
-/** Every error leaves the service as an RFC 9457 problem, with "field" when one input is at fault. */
+/**
+ * Errors from a request that reached a controller leave as RFC 9457 problems, with "field" when one
+ * input is at fault. Refusals by the security filters (401, 403, the service token) never get here.
+ */
 @RestControllerAdvice
 class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
