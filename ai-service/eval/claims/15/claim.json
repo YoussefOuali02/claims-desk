@@ -3,7 +3,7 @@
   "incidentDate": "2026-05-24",
   "filedOn": "2026-05-25",
   "claimedAmount": 380,
-  "description": "We left the back door unlocked and someone walked in and pulled the wall heater out.",
+  "description": "We left the back door unlocked and someone walked in and cut the wall safe out.",
   "messages": [],
   "files": [
     "../../photos/wall-hole.jpg",
@@ -25,5 +25,5 @@
       }
     }
   },
-  "quoteWork": "Patch wall and refit heater"
+  "quoteWork": "Patch wall and refit safe"
 }

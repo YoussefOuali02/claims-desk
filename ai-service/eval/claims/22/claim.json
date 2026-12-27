@@ -6,7 +6,7 @@
   "description": "A gale uprooted a tree which landed on the roof.",
   "messages": [],
   "files": [
-    "../../photos/tree-house-2.jpg",
+    "../../photos/tree-house-3.jpg",
     "quote.pdf"
   ],
   "expected": {
@@ -14,7 +14,7 @@
     "clause": "2.3",
     "flags": [],
     "files": {
-      "tree-house-2.jpg": {
+      "tree-house-3.jpg": {
         "kind": "DAMAGE_PHOTO",
         "damageType": "STORM"
       },

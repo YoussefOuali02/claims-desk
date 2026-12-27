@@ -3,10 +3,10 @@
   "incidentDate": "2026-09-09",
   "filedOn": "2026-09-10",
   "claimedAmount": 2400,
-  "description": "The dishwasher hose burst and ruined the kitchen floor.",
+  "description": "The dishwasher hose burst and ruined the floor and walls of the dining area, which had to be stripped out.",
   "messages": [],
   "files": [
-    "../../photos/kitchen-wet.jpg",
+    "../../photos/stripped-room.jpg",
     "quote.pdf"
   ],
   "expected": {
@@ -16,7 +16,7 @@
       "AMOUNT_ABOVE_QUOTES"
     ],
     "files": {
-      "kitchen-wet.jpg": {
+      "stripped-room.jpg": {
         "kind": "DAMAGE_PHOTO",
         "damageType": "WATER"
       },
@@ -28,5 +28,5 @@
       }
     }
   },
-  "quoteWork": "Replace kitchen floor"
+  "quoteWork": "Refit floor and walls"
 }

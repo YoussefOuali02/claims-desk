@@ -6,7 +6,7 @@
   "description": "A stone broke the back window while the grass was being cut.",
   "messages": [],
   "files": [
-    "../../photos/window-2.jpg"
+    "../../photos/window-3.jpg"
   ],
   "expected": {
     "verdict": "REJECT",
@@ -15,7 +15,7 @@
       "REPORTED_LATE"
     ],
     "files": {
-      "window-2.jpg": {
+      "window-3.jpg": {
         "kind": "DAMAGE_PHOTO",
         "damageType": "GLASS"
       }

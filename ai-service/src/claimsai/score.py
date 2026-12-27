@@ -83,7 +83,7 @@ def markdown(report: dict, *, model: str, split: str, day: str, cost: float | No
     rows += [("Mismatch flags caught", f"{flags['caught']} of {flags['of']}"),
              ("False alarms", str(flags["falseAlarms"])),
              ("Claims that could not be read", str(report["failed"])),
-             ("Time", f"{seconds:.0f} s"),
-             ("Cost", "not known" if cost is None else f"${cost:.2f}")]
+             ("Time", f"{seconds:.0f} s, {seconds / report['claims']:.1f} s per claim"),
+             ("Cost", "not known" if cost is None else f"${cost:.2f}, ${cost / report['claims']:.3f} per claim")]
     table = "\n".join(f"| {name} | {value} |" for name, value in rows)
     return f"Model `{model}`, {report['claims']} claims ({split}), {day}.\n\n| Measure | Result |\n|---|---|\n{table}\n"

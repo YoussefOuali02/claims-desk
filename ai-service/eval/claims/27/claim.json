@@ -3,19 +3,20 @@
   "incidentDate": "2026-07-14",
   "filedOn": "2026-07-15",
   "claimedAmount": 290,
-  "description": "A window had been left open; someone climbed in and ripped the radiator off the wall.",
+  "description": "A window had been left open; someone climbed in and broke through an inside wall to get at the pipes.",
   "messages": [],
   "files": [
-    "../../photos/wall-hole.jpg"
+    "../../photos/wall-broken.jpg"
   ],
   "expected": {
     "verdict": "REJECT",
     "clause": "3.2",
     "flags": [],
     "files": {
-      "wall-hole.jpg": {
+      "wall-broken.jpg": {
         "kind": "DAMAGE_PHOTO"
       }
     }
-  }
+  },
+  "quoteWork": "Rebuild wall and refit pipes"
 }

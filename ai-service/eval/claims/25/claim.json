@@ -3,10 +3,10 @@
   "incidentDate": "2026-06-21",
   "filedOn": "2026-06-23",
   "claimedAmount": 1200,
-  "description": "Damp has been spreading across the ceiling for many months.",
+  "description": "Damp has been spreading across the bathroom ceiling for many months.",
   "messages": [],
   "files": [
-    "../../photos/mould-ceiling.jpg",
+    "../../photos/damp-ceiling.jpg",
     "quote.pdf"
   ],
   "expected": {
@@ -14,7 +14,7 @@
     "clause": "3.1",
     "flags": [],
     "files": {
-      "mould-ceiling.jpg": {
+      "damp-ceiling.jpg": {
         "kind": "DAMAGE_PHOTO",
         "damageType": "WATER"
       },
