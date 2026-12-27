@@ -15,22 +15,87 @@ services:
       retries: 20
     mem_limit: 256m
 
+  kafka:
+    image: apache/kafka:4.3.2
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_HEAP_OPTS: -Xms256m -Xmx384m
+    volumes:
+      - queue:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/9092"]
+      interval: 3s
+      retries: 40
+    mem_limit: 768m
+
+  # Runs once at each start: makes the AI service's own database login.
+  ai-db-init:
+    image: postgres:17-alpine
+    environment:
+      PGPASSWORD: ${DB_PASSWORD:?Copy .env.example to .env first}
+      AI_DB_PASSWORD: ${AI_DB_PASSWORD:?Add the new lines of .env.example to your .env}
+    volumes:
+      - ./ai-service/db-init.sql:/db-init.sql:ro
+    entrypoint:
+      - sh
+      - -c
+      - psql -h postgres -U claims -d claimsdesk -v ON_ERROR_STOP=1 -v password="$$AI_DB_PASSWORD" -f /db-init.sql
+    depends_on:
+      postgres:
+        condition: service_healthy
+
   claims-service:
     build: ./claims-service
     environment:
       DB_URL: jdbc:postgresql://postgres:5432/claimsdesk
       DB_PASSWORD: ${DB_PASSWORD:?Copy .env.example to .env first}
       DEMO_PASSWORD: ${DEMO_PASSWORD:?Copy .env.example to .env first}
+      KAFKA_BOOTSTRAP: kafka:9092
+      SERVICE_TOKEN: ${SERVICE_TOKEN:?Add the new lines of .env.example to your .env}
     volumes:
       - uploads:/data/uploads
     depends_on:
       postgres:
         condition: service_healthy
+      # Only started, not healthy: claims can be filed while Kafka is away.
+      kafka:
+        condition: service_started
     healthcheck:
       test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080"]
       interval: 3s
       retries: 40
     mem_limit: 768m
+
+  ai-service:
+    build: ./ai-service
+    environment:
+      KAFKA_BOOTSTRAP: kafka:9092
+      DATABASE_URL: host=postgres dbname=claimsdesk user=ai
+      PGPASSWORD: ${AI_DB_PASSWORD:?Add the new lines of .env.example to your .env}
+      CLAIMS_URL: http://claims-service:8080
+      SERVICE_TOKEN: ${SERVICE_TOKEN:?Add the new lines of .env.example to your .env}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      AI_MODE: ${AI_MODE:-}
+      AI_MODEL: ${AI_MODEL:-}
+    depends_on:
+      kafka:
+        condition: service_healthy
+      ai-db-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 5s
+      retries: 20
+    mem_limit: 384m
 
   web:
     build: ./web
@@ -44,3 +109,4 @@ services:
 volumes:
   database:
   uploads:
+  queue:

@@ -1,11 +1,11 @@
 # Claims Desk
 
-A home insurance claims desk: a customer files a claim with photos and a repair quote, and a claims handler reviews it and decides. It is built in stages with Angular, Java and PostgreSQL, with Python, .NET and Kafka to follow. All data is made up.
+A home insurance claims desk: a customer files a claim with photos and a repair quote, and a claims handler reviews it and decides. It is built in stages with Angular, Java, Python, Kafka and PostgreSQL, with .NET to follow. An AI service reads the evidence and suggests a decision; the handler decides. All data is made up.
 
 | Stage | What it adds | State |
 |---|---|---|
 | 1. File and decide | Angular app, Spring Boot service, PostgreSQL | Built |
-| 2. AI reading | Python service and Kafka: reads the evidence and suggests a decision, with its accuracy measured | Planned |
+| 2. AI reading | Python service and Kafka: reads the evidence and suggests a decision, with its accuracy measured | Built, accuracy not yet measured |
 | 3. Policies and payouts | .NET service: cover limits and payout records | Planned |
 
 ![Handler reviewing a claim](docs/screenshots/review.png)
@@ -19,15 +19,41 @@ cp .env.example .env
 docker compose up --build
 ```
 
-Open <http://localhost:4200> and sign in as `amira` or `karim` (customers) or `hana` (claims handler). The password is `DEMO_PASSWORD` from your `.env`.
+Open <http://localhost:4200> and sign in as `amira` or `karim` (customers) or `hana` (claims handler). The password is `DEMO_PASSWORD` from your `.env`. If you have a `.env` from stage 1, add the new lines of `.env.example` to it.
+
+### AI reading
+
+The app runs without an API key; the handler then sees "AI reading is off". Two ways to see it work:
+
+| In `.env` | What happens |
+|---|---|
+| `AI_MODE=fake` | Sample readings, clearly labelled, made by code. No key, no cost. |
+| `ANTHROPIC_API_KEY=...` and `AI_MODE=` empty | Claude reads the files and judges the claim. Each call is paid for. |
+
+Restart with `docker compose up -d` after a change. With a key, the files and description of a claim are sent to Anthropic's API, so use made-up data only. Claims filed earlier are read when the handler presses "Read this claim" or "Read again".
 
 ## How it works
 
 ```
 Browser ── nginx ──┬── Angular app (static files)
-                   └── /api ── claims service (Spring Boot) ──┬── PostgreSQL
-                                                              └── uploaded files (volume)
+                   └── /api ── claims service (Spring Boot) ──┬── PostgreSQL (schema "claims")
+                                   │            ▲             └── uploaded files (volume)
+                                   │ requested  │ completed
+                                   ▼            │
+                                        Kafka
+                                   │            ▲
+                                   ▼            │
+                               AI service (Python) ──┬── PostgreSQL (schema "ai", its own login)
+                                                     └── Claude API
 ```
+
+When a claim is filed or answered:
+
+1. The claims service saves the claim and an outbox row in one transaction. A relay publishes the row to Kafka.
+2. The AI service downloads the files over an internal address that needs a shared token and is not reachable through nginx.
+3. One model call per file returns fixed fields: kind of file, damage, quote total, currency and date.
+4. Code compares them: amount above the quotes, quote older than the incident, missing quote or photo, late report.
+5. A second call gets those facts, never the files, and the [policy](ai-service/src/claimsai/policy.md). It suggests approve, reject or ask for more, with the clause.
 
 A claim moves through these states, and only these moves are possible:
 
@@ -44,6 +70,10 @@ SUBMITTED ── IN_REVIEW ──┬── APPROVED
 - **Two handlers, one claim.** A version column makes the second decision fail with 409 instead of overwriting the first.
 - **Uploads are not trusted.** The type is read from the file's bytes, names are never used as paths, downloads are sent as attachments, and one bad file means nothing is saved.
 - **Other people's claims look missing.** A customer asking for someone else's claim gets 404, not 403.
+- **A claim and its message are saved together.** The outbox means filing works while Kafka is down, and nothing is lost.
+- **Delivered twice, paid once.** Each request has an id; the AI service stores its answer and sends the same one again. Facts read from a file are reused.
+- **The model only advises.** It has no way to change a claim, and the AI service's database login cannot read the claims schema.
+- **Uploaded text is evidence, not instructions.** File names are not sent with the file, and the judging call sees extracted fields, not the files. This lowers the risk; it does not remove it.
 - **Session cookie, not tokens in the browser.** An HTTP-only session cookie with CSRF protection, on a single origin.
 
 ## Tests
@@ -52,4 +82,5 @@ SUBMITTED ── IN_REVIEW ──┬── APPROVED
 |---|---|
 | Service, against a real PostgreSQL in a container | `cd claims-service && ./mvnw verify` |
 | Web app | `cd web && npm ci && npm test -- --watch=false` |
-| Browser, against the running stack | `cd e2e && npm ci && npx playwright install chromium && npx playwright test` |
+| AI service, against real Kafka and PostgreSQL, no key needed | `cd ai-service && python3 -m venv .venv && .venv/bin/pip install -e '.[dev]' && .venv/bin/pytest` |
+| Browser, against the running stack | `cd e2e && npm ci && npx playwright install chromium && AI_MODE=fake npx playwright test`, with the stack started with `AI_MODE=fake` |
