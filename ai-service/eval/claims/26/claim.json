@@ -1,0 +1,24 @@
+{
+  "split": "held-out",
+  "incidentDate": "2026-05-10",
+  "filedOn": "2026-08-01",
+  "claimedAmount": 150,
+  "description": "A stone broke the back window while the grass was being cut.",
+  "messages": [],
+  "files": [
+    "../../photos/window-2.jpg"
+  ],
+  "expected": {
+    "verdict": "REJECT",
+    "clause": "4.1",
+    "flags": [
+      "REPORTED_LATE"
+    ],
+    "files": {
+      "window-2.jpg": {
+        "kind": "DAMAGE_PHOTO",
+        "damageType": "GLASS"
+      }
+    }
+  }
+}

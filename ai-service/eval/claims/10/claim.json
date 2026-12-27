@@ -1,0 +1,32 @@
+{
+  "split": "tune",
+  "incidentDate": "2026-07-09",
+  "filedOn": "2026-07-10",
+  "claimedAmount": 2200,
+  "description": "A tree fell on the house in last night's storm.",
+  "messages": [],
+  "files": [
+    "../../photos/tree-house-2.jpg",
+    "quote.pdf"
+  ],
+  "expected": {
+    "verdict": "ASK_FOR_MORE",
+    "clause": "4.3",
+    "flags": [
+      "QUOTE_BEFORE_INCIDENT"
+    ],
+    "files": {
+      "tree-house-2.jpg": {
+        "kind": "DAMAGE_PHOTO",
+        "damageType": "STORM"
+      },
+      "quote.pdf": {
+        "kind": "REPAIR_QUOTE",
+        "quoteTotal": 2200,
+        "currency": "EUR",
+        "quoteDate": "2026-06-20"
+      }
+    }
+  },
+  "quoteWork": "Tree removal and roof repair"
+}

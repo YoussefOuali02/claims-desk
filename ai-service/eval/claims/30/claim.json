@@ -1,0 +1,32 @@
+{
+  "split": "held-out",
+  "incidentDate": "2026-10-04",
+  "filedOn": "2026-10-05",
+  "claimedAmount": 300,
+  "description": "Water from a leaking tank damaged the cupboard under the stairs.",
+  "messages": [],
+  "files": [
+    "dark-photo.jpg",
+    "quote.pdf"
+  ],
+  "expected": {
+    "verdict": "ASK_FOR_MORE",
+    "clause": "4.2",
+    "flags": [
+      "FILE_UNREADABLE",
+      "NO_DAMAGE_PHOTO"
+    ],
+    "files": {
+      "dark-photo.jpg": {
+        "kind": "UNREADABLE"
+      },
+      "quote.pdf": {
+        "kind": "REPAIR_QUOTE",
+        "quoteTotal": 300,
+        "currency": "EUR",
+        "quoteDate": "2026-10-05"
+      }
+    }
+  },
+  "quoteWork": "Replace cupboard base"
+}

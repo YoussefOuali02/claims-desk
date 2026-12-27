@@ -1,0 +1,32 @@
+{
+  "split": "tune",
+  "incidentDate": "2026-02-27",
+  "filedOn": "2026-03-01",
+  "claimedAmount": 480,
+  "description": "A leak from the bath damaged the floor.",
+  "messages": [],
+  "files": [
+    "../../photos/cat-2.jpg",
+    "quote.pdf"
+  ],
+  "expected": {
+    "verdict": "ASK_FOR_MORE",
+    "clause": "4.2",
+    "flags": [
+      "NO_DAMAGE_PHOTO"
+    ],
+    "files": {
+      "cat-2.jpg": {
+        "kind": "OTHER",
+        "damageType": "NONE"
+      },
+      "quote.pdf": {
+        "kind": "REPAIR_QUOTE",
+        "quoteTotal": 480,
+        "currency": "EUR",
+        "quoteDate": "2026-02-28"
+      }
+    }
+  },
+  "quoteWork": "Replace bathroom floor boards"
+}

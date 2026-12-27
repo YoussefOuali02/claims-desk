@@ -1,0 +1,30 @@
+{
+  "split": "held-out",
+  "incidentDate": "2026-03-17",
+  "filedOn": "2026-03-19",
+  "claimedAmount": 5300,
+  "description": "A gale uprooted a tree which landed on the roof.",
+  "messages": [],
+  "files": [
+    "../../photos/tree-house-2.jpg",
+    "quote.pdf"
+  ],
+  "expected": {
+    "verdict": "APPROVE",
+    "clause": "2.3",
+    "flags": [],
+    "files": {
+      "tree-house-2.jpg": {
+        "kind": "DAMAGE_PHOTO",
+        "damageType": "STORM"
+      },
+      "quote.pdf": {
+        "kind": "REPAIR_QUOTE",
+        "quoteTotal": 5300,
+        "currency": "EUR",
+        "quoteDate": "2026-03-18"
+      }
+    }
+  },
+  "quoteWork": "Crane removal of tree and roof repair"
+}

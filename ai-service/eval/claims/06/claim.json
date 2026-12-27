@@ -1,0 +1,22 @@
+{
+  "split": "tune",
+  "incidentDate": "2026-06-01",
+  "filedOn": "2026-06-02",
+  "claimedAmount": 190,
+  "description": "A ball broke the utility room window by accident.",
+  "messages": [],
+  "files": [
+    "../../photos/window-2.jpg"
+  ],
+  "expected": {
+    "verdict": "APPROVE",
+    "clause": "2.5",
+    "flags": [],
+    "files": {
+      "window-2.jpg": {
+        "kind": "DAMAGE_PHOTO",
+        "damageType": "GLASS"
+      }
+    }
+  }
+}

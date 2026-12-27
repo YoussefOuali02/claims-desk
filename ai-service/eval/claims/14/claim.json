@@ -1,0 +1,21 @@
+{
+  "split": "tune",
+  "incidentDate": "2026-04-18",
+  "filedOn": "2026-04-20",
+  "claimedAmount": 450,
+  "description": "The walls of the spare room have slowly been getting damp and the paper is coming off.",
+  "messages": [],
+  "files": [
+    "../../photos/damp-wall.jpg"
+  ],
+  "expected": {
+    "verdict": "REJECT",
+    "clause": "3.1",
+    "flags": [],
+    "files": {
+      "damp-wall.jpg": {
+        "kind": "DAMAGE_PHOTO"
+      }
+    }
+  }
+}

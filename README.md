@@ -32,6 +32,16 @@ The app runs without an API key; the handler then sees "AI reading is off". Two 
 
 Restart with `docker compose up -d` after a change. With a key, the files and description of a claim are sent to Anthropic's API, so use made-up data only. Claims filed earlier are read when the handler presses "Read this claim" or "Read again".
 
+### How accurate is it?
+
+Not measured yet. There are [30 made-up claims with their expected answers](ai-service/eval/CLAIMS.md): 20 for improving the prompts and 10 held back for the score. The measurement covers verdicts, policy clauses, each fact read from the files, mismatches caught, false alarms, time and cost. The photos are [credited here](ai-service/eval/ATTRIBUTION.md).
+
+With the AI service's Python environment set up (see Tests) and `ANTHROPIC_API_KEY` set in your shell, about 70 paid calls:
+
+```bash
+cd ai-service && .venv/bin/python -m claimsai.eval --split all --yes
+```
+
 ## How it works
 
 ```

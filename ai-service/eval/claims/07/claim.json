@@ -1,0 +1,24 @@
+{
+  "split": "tune",
+  "incidentDate": "2026-03-22",
+  "filedOn": "2026-03-24",
+  "claimedAmount": 900,
+  "description": "Water from a burst pipe upstairs made the paint on the ceiling peel.",
+  "messages": [],
+  "files": [
+    "../../photos/ceiling-water-2.jpg"
+  ],
+  "expected": {
+    "verdict": "ASK_FOR_MORE",
+    "clause": "4.3",
+    "flags": [
+      "NO_QUOTE"
+    ],
+    "files": {
+      "ceiling-water-2.jpg": {
+        "kind": "DAMAGE_PHOTO",
+        "damageType": "WATER"
+      }
+    }
+  }
+}

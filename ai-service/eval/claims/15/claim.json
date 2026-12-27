@@ -1,0 +1,29 @@
+{
+  "split": "tune",
+  "incidentDate": "2026-05-24",
+  "filedOn": "2026-05-25",
+  "claimedAmount": 380,
+  "description": "We left the back door unlocked and someone walked in and pulled the wall heater out.",
+  "messages": [],
+  "files": [
+    "../../photos/wall-hole.jpg",
+    "quote.pdf"
+  ],
+  "expected": {
+    "verdict": "REJECT",
+    "clause": "3.2",
+    "flags": [],
+    "files": {
+      "wall-hole.jpg": {
+        "kind": "DAMAGE_PHOTO"
+      },
+      "quote.pdf": {
+        "kind": "REPAIR_QUOTE",
+        "quoteTotal": 380,
+        "currency": "EUR",
+        "quoteDate": "2026-05-25"
+      }
+    }
+  },
+  "quoteWork": "Patch wall and refit heater"
+}

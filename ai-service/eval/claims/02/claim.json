@@ -1,0 +1,22 @@
+{
+  "split": "tune",
+  "incidentDate": "2026-04-11",
+  "filedOn": "2026-04-11",
+  "claimedAmount": 420,
+  "description": "The hose of the washing machine split and flooded the kitchen floor.",
+  "messages": [],
+  "files": [
+    "../../photos/kitchen-wet.jpg"
+  ],
+  "expected": {
+    "verdict": "APPROVE",
+    "clause": "2.1",
+    "flags": [],
+    "files": {
+      "kitchen-wet.jpg": {
+        "kind": "DAMAGE_PHOTO",
+        "damageType": "WATER"
+      }
+    }
+  }
+}

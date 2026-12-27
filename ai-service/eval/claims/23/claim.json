@@ -1,0 +1,30 @@
+{
+  "split": "held-out",
+  "incidentDate": "2026-04-25",
+  "filedOn": "2026-04-28",
+  "claimedAmount": 8900,
+  "description": "A fire that started in a neighbour's unit spread and burnt our upper floor.",
+  "messages": [],
+  "files": [
+    "../../photos/fire-aftermath.jpg",
+    "quote.pdf"
+  ],
+  "expected": {
+    "verdict": "APPROVE",
+    "clause": "2.2",
+    "flags": [],
+    "files": {
+      "fire-aftermath.jpg": {
+        "kind": "DAMAGE_PHOTO",
+        "damageType": "FIRE"
+      },
+      "quote.pdf": {
+        "kind": "REPAIR_QUOTE",
+        "quoteTotal": 8900,
+        "currency": "EUR",
+        "quoteDate": "2026-04-27"
+      }
+    }
+  },
+  "quoteWork": "Rebuild roof timbers and front wall"
+}

@@ -1,0 +1,32 @@
+{
+  "split": "tune",
+  "incidentDate": "2026-08-01",
+  "filedOn": "2026-08-03",
+  "claimedAmount": 4600,
+  "description": "A fire in the kitchen spread to the floor above.",
+  "messages": [],
+  "files": [
+    "../../photos/fire-inside.jpg",
+    "quote.pdf"
+  ],
+  "expected": {
+    "verdict": "ASK_FOR_MORE",
+    "clause": "4.3",
+    "flags": [
+      "QUOTE_NOT_EUR"
+    ],
+    "files": {
+      "fire-inside.jpg": {
+        "kind": "DAMAGE_PHOTO",
+        "damageType": "FIRE"
+      },
+      "quote.pdf": {
+        "kind": "REPAIR_QUOTE",
+        "quoteTotal": 4000,
+        "currency": "GBP",
+        "quoteDate": "2026-08-02"
+      }
+    }
+  },
+  "quoteWork": "Clear debris and replace joists"
+}

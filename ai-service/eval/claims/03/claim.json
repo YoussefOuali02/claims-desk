@@ -1,0 +1,30 @@
+{
+  "split": "tune",
+  "incidentDate": "2026-01-19",
+  "filedOn": "2026-01-21",
+  "claimedAmount": 3850,
+  "description": "A storm brought a tree down onto the side of the house.",
+  "messages": [],
+  "files": [
+    "../../photos/tree-house-1.jpg",
+    "quote.pdf"
+  ],
+  "expected": {
+    "verdict": "APPROVE",
+    "clause": "2.3",
+    "flags": [],
+    "files": {
+      "tree-house-1.jpg": {
+        "kind": "DAMAGE_PHOTO",
+        "damageType": "STORM"
+      },
+      "quote.pdf": {
+        "kind": "REPAIR_QUOTE",
+        "quoteTotal": 3850,
+        "currency": "EUR",
+        "quoteDate": "2026-01-20"
+      }
+    }
+  },
+  "quoteWork": "Remove tree, rebuild wall and roof edge"
+}
