@@ -2,6 +2,14 @@
 
 A home insurance claims desk: a customer files a claim with photos and a repair quote, and a claims handler reviews it and decides. It is built in stages with Angular, Java, Python, .NET, Kafka and PostgreSQL. An AI service reads the evidence and suggests a decision; the handler decides how much to approve, and a .NET service works out what that pays. All data is made up.
 
+## Demo
+
+A walkthrough with voice-over, about four minutes: a customer files two claims, the AI reads the evidence, a handler decides, and the payout is recorded. It was recorded on made-up data.
+
+https://github.com/user-attachments/assets/8747acd2-3973-42e8-9459-b77c787db112
+
+## What is in it
+
 | Stage | What it adds | State |
 |---|---|---|
 | 1. File and decide | Angular app, Spring Boot service, PostgreSQL | Built |
